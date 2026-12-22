@@ -1,0 +1,17 @@
+# MyGarage server with Docker Compose. In the folder of this file: docker compose up -d
+# Then open http://<this computer>:30350 from the home network and create the account.
+# Guide: https://github.com/TheBlackSide243/mygarage-ios/blob/main/docs/self-hosting.md
+services:
+  mygarage:
+    image: ghcr.io/theblackside243/mygarage-server:latest
+    container_name: mygarage
+    environment:
+      TZ: Europe/Rome
+      # Optional: the code for creating the first account from the internet. Without it the
+      # server writes one in its log (docker compose logs mygarage).
+      # SETUP_CODE: ABCD2345EFGH
+    ports:
+      - "30350:8080"
+    volumes:
+      - ./data:/data
+    restart: unless-stopped

@@ -1,0 +1,20 @@
+# MyGarage server as a TrueNAS Custom App (Apps → Discover → Custom App → Install via YAML).
+# The image comes from GitHub (ghcr.io): to update, open the app and choose Update / Pull image.
+#
+#   /mnt/tank/mygarage/data  garage.json, the photos and invoices, auth.json (create the dataset first)
+#
+# Web site and iPhone app: http://<NAS>:30350 in the house; from outside only through a proxy with HTTPS
+# (Nginx Proxy Manager, a Cloudflare tunnel). The first account is created from the house, or from
+# outside with the setup code in the app's log.
+# Guide: https://github.com/TheBlackSide243/mygarage-ios/blob/main/docs/self-hosting.md
+services:
+  mygarage:
+    image: ghcr.io/theblackside243/mygarage-server:latest
+    pull_policy: always
+    environment:
+      TZ: Europe/Rome
+    ports:
+      - "30350:8080"
+    volumes:
+      - /mnt/tank/mygarage/data:/data
+    restart: unless-stopped
