@@ -15,11 +15,20 @@ enum Day {
         return String(format: "%04d-%02d-%02d", c.year ?? 1970, c.month ?? 1, c.day ?? 1)
     }
 
+    /// Year, month and day of "YYYY-MM-DD"; nil when it is not a day that exists (30 February).
     static func parts(_ day: String) -> (year: Int, month: Int, day: Int)? {
         let bits = day.split(separator: "-")
         guard day.count == 10, bits.count == 3, let y = Int(bits[0]), let m = Int(bits[1]), let d = Int(bits[2]),
-              (1...12).contains(m), (1...31).contains(d) else { return nil }
+              (1...12).contains(m), d >= 1, d <= daysIn(year: y, month: m) else { return nil }
         return (y, m, d)
+    }
+
+    private static func daysIn(year: Int, month: Int) -> Int {
+        switch month {
+        case 2: return (year % 4 == 0 && year % 100 != 0) || year % 400 == 0 ? 29 : 28
+        case 4, 6, 9, 11: return 30
+        default: return 31
+        }
     }
 
     static func isDay(_ text: String?) -> Bool {

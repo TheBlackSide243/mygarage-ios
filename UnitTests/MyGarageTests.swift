@@ -15,7 +15,10 @@ final class PlannerTests: XCTestCase {
         XCTAssertEqual(Day.between("2026-03-28", "2026-03-30"), 2)
         XCTAssertEqual(Day.add("2026-12-31", days: 1), "2027-01-01")
         XCTAssertTrue(Day.isDay("2026-02-28"))
+        XCTAssertTrue(Day.isDay("2028-02-29"))
         XCTAssertFalse(Day.isDay("2026-02-30"))
+        XCTAssertFalse(Day.isDay("2026-02-29"))
+        XCTAssertFalse(Day.isDay("2026-13-01"))
         XCTAssertFalse(Day.isDay(nil))
     }
 

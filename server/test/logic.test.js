@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  nextInspection, addMonths, addDays, daysBetween, defaultPlan, currentKm, kmPerDay, lastDone, taskState, deadlineState, nextDue,
+  isDay, nextInspection, addMonths, addDays, daysBetween, defaultPlan, currentKm, kmPerDay, lastDone, taskState, deadlineState, nextDue,
   agenda, headline, costs, totals, monthly, costPerKm, ITEM, SPEND_GROUP, taskKey,
 } from '../web/logic.mjs';
 
@@ -15,6 +15,8 @@ test('days and months: the 31st, leap years, summer time', () => {
   assert.equal(addMonths('2026-03-10', -3), '2025-12-10');
   assert.equal(daysBetween('2026-03-28', '2026-03-30'), 2);
   assert.equal(addDays('2026-12-31', 1), '2027-01-01');
+  assert.ok(isDay('2026-02-28') && isDay('2028-02-29'));
+  assert.ok(!isDay('2026-02-30') && !isDay('2026-02-29') && !isDay('2026-13-01') && !isDay(null));
 });
 
 test('a new vehicle gets a plan that fits it', () => {
