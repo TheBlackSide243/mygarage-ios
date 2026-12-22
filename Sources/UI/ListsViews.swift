@@ -38,9 +38,11 @@ struct AgendaView: View {
     @ViewBuilder
     private func group(_ title: String, _ entries: [AgendaEntry]) -> some View {
         if !entries.isEmpty {
-            Text("\(title) (\(entries.count))").font(.caption.weight(.semibold)).foregroundStyle(Theme.sub).textCase(.uppercase)
-            VStack(spacing: 10) {
-                ForEach(entries) { entry in AgendaRow(entry: entry, sheet: $sheet) }
+            Panel(title, trailing: AnyView(Text(String(entries.count)).font(.din(17, relativeTo: .headline)).foregroundStyle(Theme.sub))) {
+                ForEach(entries) { entry in
+                    AgendaRow(entry: entry, sheet: $sheet)
+                    if entry.id != entries.last?.id { Divider().overlay(Theme.line) }
+                }
             }
         }
     }
@@ -54,35 +56,28 @@ struct AgendaRow: View {
         HStack(spacing: 12) {
             NavigationLink(value: entry.vehicle.id) {
                 HStack(spacing: 12) {
-                    Image(systemName: symbol).font(.footnote.weight(.semibold)).foregroundStyle(Theme.color(entry.status))
-                        .frame(width: 34, height: 34).iconBox()
-                    VStack(alignment: .leading, spacing: 3) {
-                        HStack(spacing: 6) {
-                            Text(name).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.text)
-                            Text("· \(entry.vehicle.title)").font(.caption).foregroundStyle(Theme.sub).lineLimit(1)
-                        }
-                        Text(detail).font(.caption).foregroundStyle(Theme.sub)
+                    Ring(used: used, status: entry.status)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(name).font(.body.weight(.semibold)).foregroundStyle(Theme.text).multilineTextAlignment(.leading)
+                        Text(entry.vehicle.title).font(.caption).foregroundStyle(Theme.sub).lineLimit(1)
+                        Text(detail).font(.footnote).foregroundStyle(Theme.ink(entry.status)).multilineTextAlignment(.leading)
                     }
-                    Spacer(minLength: 4)
-                    StatusPill(status: entry.status)
+                    Spacer(minLength: 0)
                 }
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            Button(action: act) { Text(actionName).font(.caption.weight(.semibold)) }
+            Button(action: act) { Text(actionName) }
                 .buttonStyle(SecondaryButtonStyle())
         }
-        .padding(12)
-        .background(Theme.panel, in: Theme.round)
-        .overlay(alignment: .leading) {
-            Capsule().fill(Theme.color(entry.status)).frame(width: 3).padding(.vertical, 12)
-        }
-        .overlay(Theme.round.strokeBorder(Theme.line, lineWidth: 1))
     }
 
-    private var symbol: String {
-        if case .deadline = entry.what { return "calendar" }
-        return "wrench.adjustable"
+    /// How much of the wait is gone: the ring of the row.
+    private var used: Double? {
+        switch entry.what {
+        case .task(_, let state): state.used
+        case .deadline(let deadline, let state): TaskText.used(deadline, state)
+        }
     }
 
     private var name: String {
@@ -94,17 +89,15 @@ struct AgendaRow: View {
 
     private var detail: String {
         switch entry.what {
-        case .task(_, let state): TaskText.due(state)
-        case .deadline(let deadline, let state):
-            String(localized: "scade il \(Day.text(deadline.due)) (\(Day.relative(state.daysLeft)))")
+        case .task(let task, let state): TaskText.line(task, state)
+        case .deadline(let deadline, let state): TaskText.due(deadline, state)
         }
     }
 
     private var actionName: String {
         switch entry.what {
         case .task: String(localized: "Fatto")
-        case .deadline(let deadline, _):
-            deadline.kind == "inspection" || deadline.kind.hasPrefix("tyres") ? String(localized: "Fatta") : String(localized: "Pagata")
+        case .deadline(let deadline, _): TaskText.action(deadline)
         }
     }
 
@@ -149,18 +142,25 @@ struct HistoryView: View {
     var body: some View {
         let jobs = list
         ScrollView {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 14) {
                 if garage.jobs.isEmpty {
                     EmptyNote(symbol: "clock.arrow.circlepath", title: "Nessun lavoro",
                               text: "Tagliandi, sostituzioni e riparazioni di tutti i mezzi, con foto e fatture. Aggiungi anche quelli vecchi: il piano conta da lì.")
                 } else {
-                    Text(summary(jobs)).font(.caption).foregroundStyle(Theme.sub)
+                    Text(summary(jobs)).font(.subheadline).foregroundStyle(Theme.sub).padding(.horizontal, 6)
                 }
-                ForEach(jobs) { job in
-                    Button {
-                        if let v = garage.vehicle(job.vehicle) { sheet = .job(v, job, []) }
-                    } label: { JobRow(job: job, showVehicle: garage.vehicles.count > 1) }
-                        .buttonStyle(PressStyle())
+                if !jobs.isEmpty {
+                    Panel {
+                        ForEach(jobs) { job in
+                            Button {
+                                if let v = garage.vehicle(job.vehicle) { sheet = .job(v, job, []) }
+                            } label: { JobRow(job: job, showVehicle: garage.vehicles.count > 1) }
+                                .buttonStyle(PressStyle())
+                            if job.id != jobs.last?.id { Divider().overlay(Theme.line) }
+                        }
+                    }
+                } else if !garage.jobs.isEmpty {
+                    Text("Nessun lavoro con questi filtri.").font(.subheadline).foregroundStyle(Theme.sub).padding(.horizontal, 6)
                 }
             }
             .padding(16)
@@ -266,11 +266,20 @@ struct SpendingView: View {
                 }
                 Panel("Mese per mese") {
                     Chart(months) { m in
-                        BarMark(x: .value("Mese", monthName(m.key)), y: .value("Euro", m.amount))
-                            .foregroundStyle(Theme.accent.gradient)
-                            .cornerRadius(4)
+                        BarMark(x: .value("Mese", monthName(m.key)), y: .value("Euro", m.amount), width: .ratio(0.62))
+                            .foregroundStyle(Theme.accent)
+                            .cornerRadius(6)
                     }
-                    .frame(height: 180)
+                    .chartYAxis {
+                        AxisMarks(position: .leading) { _ in
+                            AxisGridLine().foregroundStyle(Theme.line)
+                            AxisValueLabel().foregroundStyle(Theme.sub)
+                        }
+                    }
+                    .chartXAxis {
+                        AxisMarks { _ in AxisValueLabel().foregroundStyle(Theme.sub) }
+                    }
+                    .frame(height: 190)
                     Text("Gli ultimi 12 mesi, tutti i mezzi.").font(.caption).foregroundStyle(Theme.sub)
                 }
                 if !sum.groups.isEmpty {
@@ -295,7 +304,8 @@ struct SpendingView: View {
                               text: "Le spese arrivano dai lavori con il costo, dalle scadenze pagate e da quelle che aggiungi qui.")
                 } else {
                     Panel("Tutte le voci") {
-                        ForEach(list.prefix(200)) { cost in
+                        let shown = Array(list.prefix(200))
+                        ForEach(shown) { cost in
                             switch cost.source {
                             case .job(let job):
                                 Button { if let v = garage.vehicle(job.vehicle) { sheet = .job(v, job, []) } } label: {
@@ -308,6 +318,7 @@ struct SpendingView: View {
                                 }
                                 .buttonStyle(PressStyle())
                             }
+                            if cost.id != shown.last?.id { Divider().overlay(Theme.line) }
                         }
                     }
                 }
@@ -344,7 +355,7 @@ struct AmountBar: View {
             HStack {
                 Text(LocalizedStringKey(label)).font(.subheadline).foregroundStyle(Theme.text).lineLimit(1)
                 Spacer()
-                Text(Format.money(amount)).font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(Theme.text)
+                Text(Format.money(amount)).font(.din(16, relativeTo: .subheadline)).foregroundStyle(Theme.text)
             }
             Bar(value: max(0.03, share))
         }

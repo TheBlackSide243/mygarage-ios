@@ -26,7 +26,7 @@ struct ServerPanel: View {
                         .font(.caption).foregroundStyle(Theme.sub)
                 }
                 if let error = sync.error {
-                    Text(error).prose().font(.caption).foregroundStyle(Theme.warn)
+                    Text(error).prose().font(.caption).foregroundStyle(Theme.ink(.soon))
                 }
                 Text(LocalizedStringKey(sync.aiReady
                      ? "IA del server pronta: nella scheda tecnica di un veicolo trovi Cerca con l'IA."
@@ -39,7 +39,7 @@ struct ServerPanel: View {
                         .buttonStyle(SecondaryButtonStyle())
                         .disabled(sync.syncing)
                     Button { confirmDisconnect = true } label: { Text("Scollega") }
-                        .buttonStyle(SecondaryButtonStyle(color: Theme.bad))
+                        .buttonStyle(SecondaryButtonStyle(color: Theme.ink(.overdue)))
                 }
             } else {
                 HStack(spacing: 8) {
@@ -49,7 +49,7 @@ struct ServerPanel: View {
                 Text("Collega l'app al server MyGarage sulla tua NAS: il garage resta uguale su iPhone, iPad e sul sito da aprire sul PC, foto e fatture comprese, e l'IA del server può cercare la scheda tecnica dei veicoli.").prose()
                     .font(.caption).foregroundStyle(Theme.sub)
                 if let error = sync.error {
-                    Text(error).prose().font(.caption).foregroundStyle(Theme.warn)
+                    Text(error).prose().font(.caption).foregroundStyle(Theme.ink(.soon))
                 }
                 Button { connecting = true } label: { Label("Collega al server", systemImage: "server.rack") }
                     .buttonStyle(SecondaryButtonStyle())
@@ -123,15 +123,15 @@ struct ServerConnectView: View {
                     }
                     if link != nil || scanned {
                         Label("Collega solo un server tuo: il garage di questo iPhone andrà anche lì.", systemImage: "exclamationmark.shield")
-                            .font(.footnote).foregroundStyle(Theme.warn)
+                            .font(.footnote).foregroundStyle(Theme.ink(.soon))
                     }
                     if let error {
-                        Text(error).prose().font(.footnote).foregroundStyle(Theme.bad)
+                        Text(error).prose().font(.footnote).foregroundStyle(Theme.ink(.overdue))
                     }
                     Button {
                         Task { await connect() }
                     } label: {
-                        if working { ProgressView().tint(Theme.bg) } else { Text(LocalizedStringKey(creating ? "Crea l'account e collega" : "Collega")) }
+                        if working { ProgressView().tint(Theme.onAccent) } else { Text(LocalizedStringKey(creating ? "Crea l'account e collega" : "Collega")) }
                     }
                     .buttonStyle(PrimaryButtonStyle())
                     .disabled(working || !ready)
@@ -255,8 +255,9 @@ struct LinkCodeView: View {
                                             .accessibilityLabel(Text(link.code))
                                     }
                                     Text(link.code)
-                                        .font(.system(size: 28, weight: .semibold, design: .monospaced))
-                                        .foregroundStyle(Theme.accent)
+                                        .font(.din(32, relativeTo: .title))
+                                        .tracking(3)
+                                        .foregroundStyle(Theme.text)
                                         .textSelection(.enabled)
                                     Text("Vale ancora \(left / 60):\(String(format: "%02d", left % 60)), una volta sola.")
                                         .font(.footnote)
@@ -264,11 +265,11 @@ struct LinkCodeView: View {
                                 }
                             } else {
                                 Text("Codice scaduto: creane un altro.")
-                                    .foregroundStyle(Theme.warn)
+                                    .foregroundStyle(Theme.ink(.soon))
                             }
                         }
                     } else if let error {
-                        Text(error).prose().font(.footnote).foregroundStyle(Theme.bad)
+                        Text(error).prose().font(.footnote).foregroundStyle(Theme.ink(.overdue))
                     } else {
                         ProgressView().tint(Theme.accent).padding(40)
                     }

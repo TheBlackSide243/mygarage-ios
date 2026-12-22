@@ -12,15 +12,16 @@ struct MyGarageApp: App {
 
     init() {
         Theme.dressBars()
-        let garage = Garage()
+        // The pictures of the README are taken in a garage of their own, never on a server.
+        let garage = Demo.isOn ? Demo.garage() : Garage()
         _garage = State(initialValue: garage)
-        _sync = State(initialValue: SyncService(garage: garage))
+        _sync = State(initialValue: SyncService(garage: garage, enabled: !Demo.isOn))
     }
 
     var body: some Scene {
         WindowGroup {
             Group {
-                if !welcomed && !sync.isOn {
+                if Demo.isOn ? Demo.introPage != nil : (!welcomed && !sync.isOn) {
                     WelcomeView { withAnimation { welcomed = true } }
                 } else {
                     RootView()

@@ -3,7 +3,7 @@
 // Only Node's own modules: it runs on the plain node image, no install step.
 
 import http from 'node:http';
-import { randomInt, timingSafeEqual } from 'node:crypto';
+import { randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
 import { promises as fs, createReadStream } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,6 +11,7 @@ import { Store, KINDS, isID, isFileName, isoNow } from './store.js';
 import { Auth, TOKEN_DAYS } from './auth.js';
 import { Ollama } from './ollama.js';
 import { SCHEMA, cleanSheet, lookUp, prompt as specsPrompt } from './specs.js';
+import { photoQuery, searchPhotos, takePhoto } from './photos.js';
 import { BusyError, warmUp } from './password.js';
 import { lockout, budget } from './limit.js';
 import { ALGORITHMS, PasskeyError, challenges, originOK, verifyAssertion, verifyRegistration } from './webauthn.js';
@@ -491,6 +492,32 @@ export async function createServer({ dataDir, webDir = path.join(here, '..', 'we
         if ((ext === 'png' && !png) || (ext === 'jpg' && !jpeg) || (ext === 'pdf' && !pdf)) throw new HttpError(400, 'Il file non è del tipo dichiarato.');
         await store.writeFile(name, bytes);
         return send(res, 200, { ok: true });
+      }
+    }
+
+    // A photo of the model from Wikipedia, for a vehicle without one: the pictures to choose from,
+    // then the one chosen, kept with the files of the garage.
+    if (route[0] === 'photos' && method === 'POST') {
+      if (route[1] === 'search') {
+        const body = await readJSON(req, 20_000);
+        if (!photoQuery(body.vehicle)) throw new HttpError(400, 'Scrivi prima marca e modello del veicolo.');
+        try {
+          return send(res, 200, { photos: await searchPhotos(body.vehicle, { fetcher: web }) });
+        } catch (error) {
+          throw new HttpError(502, error.message);
+        }
+      }
+      if (route[1] === 'take') {
+        const body = await readJSON(req, 5_000);
+        let photo;
+        try {
+          photo = await takePhoto(body, { fetcher: web });
+        } catch (error) {
+          throw new HttpError(502, `Non riesco a prendere la foto: ${error.message}`);
+        }
+        const id = randomUUID().toUpperCase();
+        await store.writeFile(`${id}.${photo.type}`, photo.bytes);
+        return send(res, 200, { id, type: photo.type, credit: photo.credit, source: photo.source });
       }
     }
 

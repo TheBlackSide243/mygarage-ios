@@ -46,6 +46,10 @@ export const SPEND_GROUP = Object.fromEntries(SPEND_GROUPS);
 /** Which expense a paid deadline becomes. */
 export const DEADLINE_EXPENSE = { inspection: 'inspection', tax: 'tax', insurance: 'insurance', tyresWinter: 'tyres', tyresSummer: 'tyres', roadside: 'insurance' };
 
+/** The papers of a vehicle: the registration certificate first. */
+export const DOCUMENT_KINDS = [['registration', 'Libretto'], ['ownership', 'Certificato di proprietà'], ['insurance', 'Polizza dell\'assicurazione'], ['other', 'Altro documento']];
+export const DOCUMENT = Object.fromEntries(DOCUMENT_KINDS);
+
 /** The fields of the technical sheet (the same keys as the server's specs.js). */
 export const SPEC_LABELS = {
   engine: 'Motore', engineCode: 'Codice motore', displacement: 'Cilindrata', power: 'Potenza', torque: 'Coppia',
@@ -84,6 +88,28 @@ export function defaultPlan(kind, fuel) {
   if (fuel === 'lpg' || fuel === 'cng') plan.push(['gasFilter', 20000, 12]);
   plan.push(['timingBelt', 120000, 60], ['brakeFluid', null, 24], ['brakePads', 40000, null], ['coolant', null, 48], ['tyres', 40000, 60], ['battery', null, 60]);
   return plan;
+}
+
+/** Typical intervals [km, months] of the items a plan does not start with. */
+const TYPICAL = {
+  airFilter: [30000, 24], cabinFilter: [15000, 12], fuelFilter: [30000, 24], sparkPlugs: [60000, 48], glowPlugs: [100000, null],
+  timingBelt: [120000, 60], auxBelt: [90000, 60], waterPump: [120000, 60], coolant: [null, 48], brakeFluid: [null, 24],
+  brakePads: [40000, null], brakeDiscs: [80000, null], tyres: [40000, 60], alignment: [30000, 24], shocks: [100000, null],
+  gearboxOil: [60000, 48], clutch: [150000, null], battery: [null, 60], aircon: [null, 24], wipers: [null, 12],
+  chain: [20000, null], cvtBelt: [15000, 24], rollers: [15000, null], forkOil: [30000, 36], valves: [24000, null],
+  dpf: [150000, null], gasFilter: [20000, 12],
+};
+
+/**
+ * The typical interval [km, months] of one item on a vehicle, or null when there is none (bulbs,
+ * AdBlue): the one of its typical plan, else a general one. Oil and oil filter follow the service.
+ * It is what a new plan entry starts with; the booklet of the vehicle has the last word.
+ */
+export function typicalInterval(kind, fuel, item) {
+  const plan = defaultPlan(kind, fuel);
+  const entry = plan.find(([key]) => key === (item === 'oil' || item === 'oilFilter' ? 'service' : item));
+  if (entry) return [entry[1], entry[2]];
+  return TYPICAL[item] ?? null;
 }
 
 // ---------- days ----------

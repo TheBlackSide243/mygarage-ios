@@ -325,6 +325,61 @@ final class SyncService {
         return try JSONDecoder().decode(Specs.self, from: data)
     }
 
+    // MARK: Photos
+
+    /// A picture of the model found on Wikipedia, to choose from.
+    struct WikiPhoto: Identifiable, Hashable {
+        let lang: String
+        let file: String
+        /// The page it is on: "Fiat Panda (2012)".
+        let title: String
+        /// Who took it and its licence.
+        let credit: String
+        /// The small picture, as the server sent it.
+        let preview: Data?
+        var id: String { lang + "/" + file }
+    }
+
+    /// Pictures of the model on Wikipedia, looked up by the server. Only make, model and year leave
+    /// the phone: never the plate or the VIN.
+    func wikiPhotos(for vehicle: Vehicle) async throws -> [WikiPhoto] {
+        guard let server, let token else { throw SyncError.message(String(localized: "Collega prima il server.")) }
+        var fields: [String: Any] = ["make": vehicle.make, "model": vehicle.model]
+        if let year = vehicle.year { fields["year"] = year }
+        let body = try JSONSerialization.data(withJSONObject: ["vehicle": fields])
+        let data = try await request(server, "photos/search", method: "POST", body: body, token: token, timeout: 90)
+        let answer = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+        let list = answer?["photos"] as? [[String: Any]] ?? []
+        return list.compactMap { item -> WikiPhoto? in
+            guard let lang = item["lang"] as? String, let file = item["file"] as? String else { return nil }
+            return WikiPhoto(lang: lang, file: file, title: item["title"] as? String ?? "", credit: item["credit"] as? String ?? "",
+                             preview: Self.bytes(ofDataURL: item["preview"] as? String))
+        }
+    }
+
+    /// The bytes of a `data:image/jpeg;base64,…` address.
+    nonisolated static func bytes(ofDataURL text: String?) -> Data? {
+        guard let text, text.hasPrefix("data:"), let comma = text.firstIndex(of: ",") else { return nil }
+        return Data(base64Encoded: String(text[text.index(after: comma)...]))
+    }
+
+    /// One of those pictures, taken: the server keeps it with the files of the garage and this
+    /// phone downloads it. Gives the file, its credit and its page on Wikimedia Commons.
+    func take(_ photo: WikiPhoto) async throws -> (file: FileRef, credit: String, source: String?) {
+        guard let server, let token else { throw SyncError.message(String(localized: "Collega prima il server.")) }
+        let body = try JSONSerialization.data(withJSONObject: ["lang": photo.lang, "file": photo.file])
+        let data = try await request(server, "photos/take", method: "POST", body: body, token: token, timeout: 120)
+        guard let answer = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let idText = answer["id"] as? String, let id = UUID(uuidString: idText),
+              let type = answer["type"] as? String, type == "jpg" || type == "png" else {
+            throw SyncError.message(String(localized: "Il server non ha mandato la foto."))
+        }
+        let file = FileRef(id: id, type: type)
+        let picture = try await request(server, "files/\(file.fileName)", token: token, timeout: 120)
+        garage.storeFile(file.fileName, picture)
+        return (file, answer["credit"] as? String ?? photo.credit, answer["source"] as? String)
+    }
+
     // MARK: HTTP
 
     enum SyncError: LocalizedError {

@@ -1,27 +1,35 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#262d3b"/>
-      <stop offset="1" stop-color="#12151b"/>
-    </linearGradient>
-    <linearGradient id="glow" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#22d3ee" stop-opacity="0.28"/>
-      <stop offset="1" stop-color="#22d3ee" stop-opacity="0"/>
+    <radialGradient id="bg" cx="512" cy="150" r="900" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2a2d34"/>
+      <stop offset="0.55" stop-color="#131417"/>
+      <stop offset="1" stop-color="#0b0c0e"/>
+    </radialGradient>
+    <linearGradient id="hub" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a3d44"/>
+      <stop offset="1" stop-color="#1b1c20"/>
     </linearGradient>
   </defs>
   <rect width="1024" height="1024" fill="url(#bg)"/>
-  <!-- The light from the open door. -->
-  <path d="M332 560 H692 L780 860 H244 Z" fill="url(#glow)"/>
-  <!-- The garage: roof and walls. -->
-  <path d="M196 468 L512 236 L828 468" fill="none" stroke="#22d3ee" stroke-width="60" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M276 430 V800 M748 430 V800" fill="none" stroke="#22d3ee" stroke-width="60" stroke-linecap="round"/>
-  <!-- The door, half open. -->
-  <path d="M352 440 H672 M352 518 H672" fill="none" stroke="#22d3ee" stroke-opacity="0.55" stroke-width="40" stroke-linecap="round"/>
-  <!-- The car inside, from the front. -->
-  <path d="M386 690 L414 618 Q422 600 442 600 H582 Q602 600 610 618 L638 690" fill="none" stroke="#f2f5f9" stroke-width="34" stroke-linejoin="round" stroke-linecap="round"/>
-  <rect x="362" y="680" width="300" height="104" rx="30" fill="#f2f5f9"/>
-  <circle cx="420" cy="732" r="20" fill="#22d3ee"/>
-  <circle cx="604" cy="732" r="20" fill="#22d3ee"/>
-  <rect x="392" y="776" width="60" height="44" rx="12" fill="#f2f5f9"/>
-  <rect x="572" y="776" width="60" height="44" rx="12" fill="#f2f5f9"/>
+  <!-- The dial: ivory, then amber before the limit and red after it. -->
+  <path d="M291.4 786.6 A312 312 0 0 1 703.2 319.5" fill="none" stroke="#f3f0e8" stroke-width="62" stroke-linecap="round"/>
+  <path d="M823.4 546.4 A312 312 0 0 1 732.6 786.6" fill="none" stroke="#ff3b30" stroke-width="62" stroke-linecap="round"/>
+  <path d="M703.2 319.5 A312 312 0 0 1 823.4 546.4" fill="none" stroke="#ffb000" stroke-width="62"/>
+  <path d="M366.3 711.7 L338.1 739.9" stroke="#f3f0e8" stroke-opacity="0.5" stroke-width="15" stroke-linecap="round"/>
+  <path d="M313.0 619.3 L274.4 629.7" stroke="#f3f0e8" stroke-opacity="0.5" stroke-width="15" stroke-linecap="round"/>
+  <path d="M313.0 512.7 L274.4 502.3" stroke="#f3f0e8" stroke-opacity="0.5" stroke-width="15" stroke-linecap="round"/>
+  <path d="M366.3 420.3 L338.1 392.1" stroke="#f3f0e8" stroke-opacity="0.5" stroke-width="15" stroke-linecap="round"/>
+  <path d="M458.7 367.0 L448.3 328.4" stroke="#f3f0e8" stroke-opacity="0.5" stroke-width="15" stroke-linecap="round"/>
+  <path d="M565.3 367.0 L575.7 328.4" stroke="#f3f0e8" stroke-opacity="0.5" stroke-width="15" stroke-linecap="round"/>
+  <path d="M657.7 420.3 L685.9 392.1" stroke="#f3f0e8" stroke-opacity="0.5" stroke-width="15" stroke-linecap="round"/>
+  <path d="M711.0 512.7 L749.6 502.3" stroke="#f3f0e8" stroke-opacity="0.5" stroke-width="15" stroke-linecap="round"/>
+  <path d="M711.0 619.3 L749.6 629.7" stroke="#ff3b30" stroke-opacity="1" stroke-width="15" stroke-linecap="round"/>
+  <path d="M657.7 711.7 L685.9 739.9" stroke="#ff3b30" stroke-opacity="1" stroke-width="15" stroke-linecap="round"/>
+  <!-- The needle. -->
+  <g transform="rotate(387.0 512 566)">
+    <path d="M487 596 L504 300 H520 L537 596 Z" fill="#000" opacity="0.4" transform="translate(10 14)"/>
+    <path d="M487 596 L504 300 H520 L537 596 Z" fill="#ff4b2b"/>
+  </g>
+  <circle cx="512" cy="566" r="58" fill="url(#hub)" stroke="#f3f0e8" stroke-opacity="0.3" stroke-width="5"/>
+  <circle cx="512" cy="566" r="19" fill="#0b0c0e"/>
 </svg>

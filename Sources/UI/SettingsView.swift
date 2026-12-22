@@ -14,7 +14,7 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 18) {
                 Panel("Aspetto") {
                     ThemePicker()
-                    Text("I colori di tutta l'app, su questo dispositivo.")
+                    Text("Notte o giorno: vale per tutta l'app, su questo dispositivo.")
                         .font(.caption).foregroundStyle(Theme.sub).prose()
                 }
                 ServerPanel()
@@ -26,7 +26,6 @@ struct SettingsView: View {
                                 .font(.caption).foregroundStyle(Theme.sub)
                         }
                     }
-                    .tint(Theme.accent)
                     if reminder {
                         Picker("Ora", selection: $hour) {
                             ForEach(6..<23) { h in Text(String(format: "%02d:00", h)).tag(h) }
@@ -35,7 +34,7 @@ struct SettingsView: View {
                     }
                     if denied {
                         Text("Le notifiche sono spente per MyGarage: accendile in Impostazioni → Notifiche.").prose()
-                            .font(.caption).foregroundStyle(Theme.warn)
+                            .font(.caption).foregroundStyle(Theme.ink(.soon))
                     }
                 }
                 Panel("Archivio") {

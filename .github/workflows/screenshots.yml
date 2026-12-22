@@ -1,0 +1,65 @@
+# Screenshots for the README: builds for the iOS Simulator, opens the demo garage on an iPhone and an
+# iPad and saves the pictures as an artifact. Started by hand.
+name: Screenshots
+
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: Only one device (iphone or ipad); empty for both
+        default: ''
+      screens:
+        description: Only these demo screens, separated by spaces (vehicle:history is a part of one); empty for all
+        default: ''
+      theme:
+        description: The look (notte or giorno); empty for the app's own
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  shots:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Newest Xcode
+        run: |
+          XC=$(ls -d /Applications/Xcode_[0-9]*.app 2>/dev/null | grep -vi 'beta' | sort -V | tail -1)
+          sudo xcode-select -s "$XC"
+          xcodebuild -version
+
+      - name: Tools
+        run: brew install xcodegen librsvg
+
+      - name: App icon
+        run: rsvg-convert -w 1024 -h 1024 -b '#0B0C0E' icon.svg -o Resources/Assets.xcassets/AppIcon.appiconset/icon-1024.png
+
+      - name: Xcode project
+        run: xcodegen generate
+
+      # The car of the demo garage: a free photo from Wikimedia Commons, with its author on the picture.
+      # It is not kept in the repository; without it the app draws the car.
+      - name: Demo photo
+        run: |
+          curl -fsSL --retry 3 -A "MyGarage-screenshots/1.0 (GitHub Actions)" -o "$RUNNER_TEMP/demo-photo.jpg" \
+            "https://commons.wikimedia.org/wiki/Special:FilePath/Fiat%20Panda%201.2%208V%20Lounge%20(III)%20%E2%80%93%20Frontansicht%20(1),%2025.%20Februar%202012,%20D%C3%BCsseldorf.jpg?width=1600" \
+            || rm -f "$RUNNER_TEMP/demo-photo.jpg"
+          ls -la "$RUNNER_TEMP/demo-photo.jpg" || true
+
+      - name: Screenshots
+        run: bash scripts/screenshots.sh screenshots "${{ inputs.only }}"
+        env:
+          SCREENS: ${{ inputs.screens }}
+          THEME: ${{ inputs.theme }}
+          DEMO_PHOTO: ${{ runner.temp }}/demo-photo.jpg
+          DEMO_CREDIT: 'Foto: M 93 · CC BY-SA 3.0 de · Wikimedia Commons'
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: screenshots
+          retention-days: 14

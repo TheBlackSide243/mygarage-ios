@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  isDay, nextInspection, addMonths, addDays, daysBetween, defaultPlan, currentKm, kmPerDay, lastDone, taskState, deadlineState, nextDue,
+  isDay, nextInspection, addMonths, addDays, daysBetween, defaultPlan, typicalInterval, currentKm, kmPerDay, lastDone, taskState, deadlineState, nextDue,
   agenda, headline, costs, totals, monthly, costPerKm, ITEM, SPEND_GROUP, taskKey,
 } from '../web/logic.mjs';
 
@@ -152,4 +152,13 @@ test('the next inspection: four years after registration, then every two', () =>
   assert.equal(nextInspection('2019-03-15', '2026-12-22'), '2027-03-15');
   assert.equal(nextInspection('2019-03-15', '2027-03-16'), '2029-03-15');
   assert.equal(nextInspection(null), null);
+});
+
+test('the typical interval of an item: the one of the plan of the vehicle, else a general one', () => {
+  assert.deepEqual(typicalInterval('car', 'petrol', 'service'), [15000, 12]);
+  assert.deepEqual(typicalInterval('moto', 'petrol', 'service'), [6000, 12]);
+  assert.deepEqual(typicalInterval('moto', 'petrol', 'oil'), [6000, 12], 'the oil follows the service');
+  assert.deepEqual(typicalInterval('car', 'electric', 'brakePads'), [60000, null]);
+  assert.deepEqual(typicalInterval('car', 'petrol', 'clutch'), [150000, null], 'not in the plan: the general one');
+  assert.equal(typicalInterval('car', 'petrol', 'lights'), null);
 });

@@ -61,7 +61,7 @@ jobs:
         run: |
           set -eu
           OUT=Resources/Assets.xcassets/AppIcon.appiconset/icon-1024.png
-          rsvg-convert -w 1024 -h 1024 -b '#12151B' icon.svg -o "$RUNNER_TEMP/icon.png"
+          rsvg-convert -w 1024 -h 1024 -b '#0B0C0E' icon.svg -o "$RUNNER_TEMP/icon.png"
           sips -s format jpeg -s formatOptions 100 "$RUNNER_TEMP/icon.png" --out "$RUNNER_TEMP/icon.jpg" > /dev/null
           sips -s format png "$RUNNER_TEMP/icon.jpg" --out "$OUT" > /dev/null
           sips -g hasAlpha "$OUT"

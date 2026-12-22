@@ -27,7 +27,7 @@ jobs:
         run: brew install xcodegen librsvg
 
       - name: App icon
-        run: rsvg-convert -w 1024 -h 1024 -b '#12151B' icon.svg -o Resources/Assets.xcassets/AppIcon.appiconset/icon-1024.png
+        run: rsvg-convert -w 1024 -h 1024 -b '#0B0C0E' icon.svg -o Resources/Assets.xcassets/AppIcon.appiconset/icon-1024.png
 
       - name: Xcode project
         run: xcodegen generate

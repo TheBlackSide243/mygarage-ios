@@ -171,7 +171,7 @@ final class Garage {
 
     nonisolated static func files(of record: some Record) -> [FileRef] {
         switch record {
-        case let v as Vehicle: return v.photo.map { [$0] } ?? []
+        case let v as Vehicle: return (v.photo.map { [$0] } ?? []) + v.documents
         case let j as Job: return j.files
         case let e as Expense: return e.files
         default: return []
@@ -438,9 +438,10 @@ final class Garage {
 
     // MARK: Files
 
-    /// The files the records use: photos of the vehicles, photos and invoices of jobs and expenses.
+    /// The files the records use: photos and papers of the vehicles, photos and invoices of jobs
+    /// and expenses.
     func fileNames() -> [String] {
-        let all = vehicles.compactMap(\.photo) + jobs.flatMap(\.files) + expenses.flatMap(\.files)
+        let all = vehicles.compactMap(\.photo) + vehicles.flatMap(\.documents) + jobs.flatMap(\.files) + expenses.flatMap(\.files)
         return Array(Set(all.map(\.fileName))).sorted()
     }
 

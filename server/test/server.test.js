@@ -209,6 +209,7 @@ test('files no record uses are removed after a day', async (t) => {
   assert.equal(await store.pruneFiles(), 1);
   assert.deepEqual((await store.fileNames()).sort(), [`${PHOTO}.jpg`, `${PDF}.pdf`].sort());
   assert.deepEqual(filesOf({ photo: { id: PHOTO.toLowerCase(), type: 'jpg' }, files: [{ id: 'x', type: 'pdf' }] }), [`${PHOTO}.jpg`]);
+  assert.deepEqual(filesOf({ documents: [{ id: PDF, type: 'pdf', label: 'registration' }] }), [`${PDF}.pdf`], 'the papers of a vehicle are its files too');
 });
 
 test('the garage survives a restart, and an unreadable file is kept aside', async (t) => {

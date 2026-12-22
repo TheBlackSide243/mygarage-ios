@@ -5,6 +5,7 @@ import SwiftUI
 /// A new vehicle (with its km today, its deadlines and the typical plan) or one to change.
 struct VehicleEditor: View {
     @Environment(Garage.self) private var garage
+    @Environment(SyncService.self) private var sync
     @Environment(\.dismiss) private var dismiss
     let original: Vehicle?
     @State private var v: Vehicle
@@ -15,6 +16,8 @@ struct VehicleEditor: View {
     @State private var insurance: String?
     @State private var typicalPlan = true
     @State private var source: AttachSource?
+    /// The pictures of the model on Wikipedia are shown.
+    @State private var wiki = false
     /// Photos stored in this editor: thrown away when it is cancelled.
     @State private var added: [FileRef] = []
     @State private var error: String?
@@ -33,19 +36,30 @@ struct VehicleEditor: View {
         NavigationStack {
             Form {
                 Section {
-                    HStack(spacing: 14) {
-                        VehiclePicture(vehicle: v, height: 90).frame(width: 140)
-                        VStack(alignment: .leading, spacing: 8) {
-                            Menu {
-                                AttachButtons(source: $source, photosOnly: true)
-                            } label: {
-                                Label(v.photo == nil ? "Aggiungi una foto" : "Cambia la foto", systemImage: "photo")
-                            }
-                            if v.photo != nil {
-                                Button(role: .destructive) { removePhoto() } label: { Text("Togli la foto") }
-                                    .buttonStyle(.borderless)
-                            }
-                        }
+                    VehiclePicture(vehicle: v, side: 1000)
+                        .frame(height: 170)
+                        .frame(maxWidth: .infinity)
+                        .clipShape(Theme.roundSmall)
+                        .listRowInsets(EdgeInsets(top: 10, leading: 10, bottom: 6, trailing: 10))
+                    Menu {
+                        AttachButtons(source: $source, photosOnly: true)
+                    } label: {
+                        Label(v.photo == nil ? "Scegli una tua foto" : "Cambia con una tua foto", systemImage: "photo")
+                    }
+                    if sync.isOn {
+                        Button { wiki = true } label: { Label("Cerca su Wikipedia", systemImage: "globe") }
+                            .disabled(v.make.trimmingCharacters(in: .whitespaces).isEmpty && v.model.trimmingCharacters(in: .whitespaces).isEmpty)
+                    }
+                    if v.photo != nil {
+                        Button(role: .destructive) { removePhoto() } label: { Label("Togli la foto", systemImage: "trash") }
+                    }
+                } footer: {
+                    if let credit = v.photoCredit, v.photo != nil {
+                        Text(credit)
+                    } else if sync.isOn {
+                        Text("Senza una foto disegno il mezzo in garage. Per cercare su Wikipedia il server manda solo marca e modello: mai la targa.")
+                    } else {
+                        Text("Senza una foto disegno il mezzo in garage.")
                     }
                 }
                 .rows()
@@ -92,7 +106,7 @@ struct VehicleEditor: View {
                 }
                 .rows()
                 if let error {
-                    Section { Text(error).foregroundStyle(Theme.bad) }.rows()
+                    Section { Text(error).foregroundStyle(Theme.ink(.overdue)) }.rows()
                 }
                 if !isNew {
                     Section {
@@ -116,6 +130,15 @@ struct VehicleEditor: View {
                 v.photo = photo
                 added.append(photo)
             }
+            .sheet(isPresented: $wiki) {
+                WikiPhotoSheet(vehicle: v) { photo, credit, page in
+                    removePhoto()
+                    v.photo = photo
+                    v.photoCredit = credit
+                    v.photoSource = page
+                    added.append(photo)
+                }
+            }
             .onChange(of: v.registered) { _, registered in
                 if isNew, let next = Planner.nextInspection(registered: registered) { inspection = next }
             }
@@ -135,6 +158,8 @@ struct VehicleEditor: View {
             added.removeAll { $0 == photo }
         }
         v.photo = nil
+        v.photoCredit = nil
+        v.photoSource = nil
     }
 
     /// Nothing is saved: the photos stored in this editor go.
@@ -203,7 +228,7 @@ struct KmEditor: View {
                     Text("Ultimi km noti: \(Format.km(garage.km(of: vehicle))). Con due letture a qualche settimana di distanza capisco quanti km fai e quando arriverà il prossimo tagliando.")
                 }
                 .rows()
-                if let error { Section { Text(error).foregroundStyle(Theme.bad) }.rows() }
+                if let error { Section { Text(error).foregroundStyle(Theme.ink(.overdue)) }.rows() }
             }
             .formStyled()
             .navigationTitle("Aggiorna i km")
@@ -249,7 +274,12 @@ struct TaskEditor: View {
     init(vehicle: Vehicle, task: PlanItem?) {
         self.vehicle = vehicle
         original = task
-        let start = task ?? PlanItem(vehicle: vehicle.id, kind: "service")
+        var start = task ?? PlanItem(vehicle: vehicle.id, kind: "service")
+        // A new entry starts with the typical interval of its item: yours to change.
+        if task == nil, let usual = Catalog.typicalInterval(kind: vehicle.kind, fuel: vehicle.fuel, item: start.kind) {
+            start.everyKm = usual.km
+            start.everyMonths = usual.months
+        }
         _task = State(initialValue: start)
         _everyKm = State(initialValue: Format.field(start.everyKm))
         _everyMonths = State(initialValue: start.everyMonths.map(String.init) ?? "")
@@ -270,10 +300,13 @@ struct TaskEditor: View {
                 Section {
                     NumberField(title: "Ogni", text: $everyKm, unit: "km")
                     NumberField(title: "Oppure ogni", text: $everyMonths, unit: "mesi")
+                    if usual != nil && !isUsual {
+                        Button("Rimetti il valore tipico") { useTypical() }
+                    }
                 } header: {
                     Text("Ogni quanto")
                 } footer: {
-                    Text("Basta uno dei due; con tutti e due vale quello che arriva prima.")
+                    Text(intervalNote)
                 }
                 .rows()
                 Section {
@@ -288,7 +321,7 @@ struct TaskEditor: View {
                     Toggle("In pausa: non avvisarmi", isOn: $task.paused)
                 }
                 .rows()
-                if let error { Section { Text(error).foregroundStyle(Theme.bad) }.rows() }
+                if let error { Section { Text(error).foregroundStyle(Theme.ink(.overdue)) }.rows() }
                 if original != nil {
                     Section { Button("Elimina la voce", role: .destructive) { confirmDelete = true } }.rows()
                 }
@@ -300,6 +333,12 @@ struct TaskEditor: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Annulla") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) { Button("Salva") { save() }.fontWeight(.semibold) }
             }
+            .onChange(of: task.kind) { old, _ in
+                // A new entry follows the typical interval of its item, until you write your own.
+                guard original == nil else { return }
+                let before = typical(of: old)
+                if Format.int(everyKm) == before?.km && Format.int(everyMonths) == before?.months { useTypical() }
+            }
             .confirmationDialog("Eliminare questa voce del piano?", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Elimina", role: .destructive) {
                     if let original { garage.delete(original) }
@@ -307,6 +346,38 @@ struct TaskEditor: View {
                 }
             }
         }
+    }
+
+    /// The typical interval of an item on this vehicle; none for an entry of your own.
+    private func typical(of kind: String) -> (km: Int?, months: Int?)? {
+        kind == "custom" ? nil : Catalog.typicalInterval(kind: vehicle.kind, fuel: vehicle.fuel, item: kind)
+    }
+
+    private var usual: (km: Int?, months: Int?)? { typical(of: task.kind) }
+
+    private var isUsual: Bool {
+        guard let usual else { return false }
+        return Format.int(everyKm) == usual.km && Format.int(everyMonths) == usual.months
+    }
+
+    private func useTypical() {
+        let usual = typical(of: task.kind)
+        everyKm = Format.field(usual?.km)
+        everyMonths = usual?.months.map { String($0) } ?? ""
+    }
+
+    private var intervalNote: String {
+        var note = String(localized: "Basta uno dei due; con tutti e due vale quello che arriva prima.")
+        guard let usual else { return note }
+        if isUsual {
+            note += " " + String(localized: "È il valore tipico: cambialo se il libretto del tuo mezzo dice altro.")
+        } else {
+            var parts: [String] = []
+            if let km = usual.km { parts.append(String(localized: "ogni \(Format.km(km))")) }
+            if let months = usual.months { parts.append(String(localized: "ogni \(months) mesi")) }
+            note += " " + String(localized: "Il valore tipico è \(parts.joined(separator: String(localized: " o "))).")
+        }
+        return note
     }
 
     private var lastNote: String {
@@ -425,7 +496,7 @@ struct JobEditor: View {
                     Text("Foto e fatture")
                 }
                 .rows()
-                if let error { Section { Text(error).foregroundStyle(Theme.bad) }.rows() }
+                if let error { Section { Text(error).foregroundStyle(Theme.ink(.overdue)) }.rows() }
                 if original != nil {
                     Section { Button("Elimina il lavoro", role: .destructive) { confirmDelete = true } }.rows()
                 }
@@ -705,7 +776,7 @@ struct ExpenseEditor: View {
                     Menu { AttachButtons(source: $source) } label: { Label("Aggiungi foto o PDF", systemImage: "paperclip") }
                 }
                 .rows()
-                if let error { Section { Text(error).foregroundStyle(Theme.bad) }.rows() }
+                if let error { Section { Text(error).foregroundStyle(Theme.ink(.overdue)) }.rows() }
                 if original != nil {
                     Section { Button("Elimina la spesa", role: .destructive) { confirmDelete = true } }.rows()
                 }

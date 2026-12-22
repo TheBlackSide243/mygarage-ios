@@ -11,7 +11,7 @@ struct SpecsPanel: View {
     @State private var confirmRemove = false
 
     var body: some View {
-        Panel("Scheda tecnica", trailing: sync.isOn && sync.aiReady ? AnyView(searchButton) : nil) {
+        Panel("Scheda tecnica", trailing: sync.isOn && sync.aiReady ? AnyView(searchButton) : nil, onGlass: true) {
             Text("Cercata su internet dall'IA del tuo server: valori indicativi, controlla sempre il libretto.").prose()
                 .font(.caption).foregroundStyle(Theme.sub)
             if working {
@@ -22,7 +22,7 @@ struct SpecsPanel: View {
                 }
             }
             if let error {
-                Text(error).prose().font(.footnote).foregroundStyle(Theme.bad)
+                Text(error).prose().font(.footnote).foregroundStyle(Theme.ink(.overdue))
             }
             if let specs = vehicle.specs, !specs.items.isEmpty {
                 if let summary = specs.summary, !summary.isEmpty {
@@ -48,7 +48,7 @@ struct SpecsPanel: View {
                 let by = [specs.by, specs.day.map { Day.text($0) }].compactMap { $0 }.joined(separator: " · ")
                 if !by.isEmpty { Text(by).font(.caption2).foregroundStyle(Theme.sub) }
                 Button(role: .destructive) { confirmRemove = true } label: { Text("Togli la scheda") }
-                    .buttonStyle(SecondaryButtonStyle(color: Theme.bad))
+                    .buttonStyle(SecondaryButtonStyle(color: Theme.ink(.overdue)))
             } else if !working {
                 if !sync.isOn {
                     Text("Per la scheda tecnica collega l'app al server MyGarage sulla tua NAS (Impostazioni → Server): la cerca la sua IA.").prose()
@@ -75,7 +75,7 @@ struct SpecsPanel: View {
         Button { Task { await search() } } label: {
             Label(vehicle.specs == nil ? "Cerca" : "Di nuovo", systemImage: "sparkles")
         }
-        .font(.caption.weight(.semibold))
+        .buttonStyle(SecondaryButtonStyle())
         .disabled(working)
     }
 

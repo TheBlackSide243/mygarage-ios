@@ -136,4 +136,36 @@ enum Catalog {
                  ("tyres", 40000, 60), ("battery", nil, 60)]
         return plan
     }
+
+    /// Typical intervals (km, months) of the items a plan does not start with.
+    private static let typical: [String: (km: Int?, months: Int?)] = [
+        "airFilter": (30000, 24), "cabinFilter": (15000, 12), "fuelFilter": (30000, 24), "sparkPlugs": (60000, 48),
+        "glowPlugs": (100000, nil), "timingBelt": (120000, 60), "auxBelt": (90000, 60), "waterPump": (120000, 60),
+        "coolant": (nil, 48), "brakeFluid": (nil, 24), "brakePads": (40000, nil), "brakeDiscs": (80000, nil),
+        "tyres": (40000, 60), "alignment": (30000, 24), "shocks": (100000, nil), "gearboxOil": (60000, 48),
+        "clutch": (150000, nil), "battery": (nil, 60), "aircon": (nil, 24), "wipers": (nil, 12), "chain": (20000, nil),
+        "cvtBelt": (15000, 24), "rollers": (15000, nil), "forkOil": (30000, 36), "valves": (24000, nil),
+        "dpf": (150000, nil), "gasFilter": (20000, 12),
+    ]
+
+    /// The typical interval of one item on a vehicle, or nil when there is none (bulbs, AdBlue): the
+    /// one of its typical plan, else a general one. Oil and oil filter follow the service. It is
+    /// what a new plan entry starts with; the booklet of the vehicle has the last word.
+    static func typicalInterval(kind: String, fuel: String, item: String) -> (km: Int?, months: Int?)? {
+        let key = item == "oil" || item == "oilFilter" ? "service" : item
+        if let entry = defaultPlan(kind: kind, fuel: fuel).first(where: { $0.key == key }) { return (entry.km, entry.months) }
+        return typical[item]
+    }
+
+    /// The papers of a vehicle: the registration certificate first.
+    static let documentKinds: [Entry] = [
+        .init(key: "registration", name: "Libretto"), .init(key: "ownership", name: "Certificato di proprietà"),
+        .init(key: "insurance", name: "Polizza dell'assicurazione"), .init(key: "other", name: "Altro documento"),
+    ]
+
+    /// The name shown for a paper: the one you gave it, or its kind.
+    static func documentName(_ file: FileRef) -> String {
+        if let title = file.title?.trimmingCharacters(in: .whitespaces), !title.isEmpty { return title }
+        return documentKinds.first { $0.key == file.label }?.name ?? String(localized: "Documento")
+    }
 }

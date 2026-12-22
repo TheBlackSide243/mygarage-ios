@@ -99,3 +99,90 @@ test('the server asks Ollama with the pages found and answers the sheet', async 
   const status = await (await fetch(`${base}/api/status`)).json();
   assert.deepEqual(status.ai, { available: true, model: 'qwen3:8b', search: false });
 });
+
+// ---------- a photo of the model from Wikipedia ----------
+
+const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]);
+
+/** A tiny Wikipedia with pictures: two pages about the Golf, one with a logo. Remembers what was asked. */
+function fakePictures(asked = []) {
+  return async (url) => {
+    asked.push(String(url));
+    const u = new URL(url);
+    if (u.hostname === 'thumb.wikimedia.org') return new Response(JPEG, { status: 200, headers: { 'content-type': 'image/jpeg' } });
+    const q = u.searchParams;
+    if (q.get('generator') === 'search') {
+      return json({ query: { pages: [
+        { index: 2, title: 'Volkswagen Golf VII', pageimage: 'Golf_VII.jpg' },
+        { index: 1, title: 'Volkswagen Golf', pageimage: 'Golf_8.jpg' },
+        { index: 3, title: 'Volkswagen', pageimage: 'Volkswagen_logo.svg' },
+        { index: 4, title: 'Wolfsburg' },
+      ] } });
+    }
+    if (q.get('prop') === 'imageinfo') {
+      const files = q.get('titles').split('|').map((t) => t.replace(/^File:/, ''));
+      return json({ query: { pages: files.map((f) => ({ title: `File:${f.replace(/_/g, ' ')}`, imageinfo: [{
+        thumburl: `https://thumb.wikimedia.org/thumb/${q.get('iiurlwidth')}px-${f}`,
+        descriptionurl: `https://commons.wikimedia.org/wiki/File:${f}`,
+        extmetadata: { Artist: { value: '<a href="//x">Vauxford</a>' }, LicenseShortName: { value: 'CC BY-SA 4.0' } },
+      }] })) } });
+    }
+    return json({}, 404);
+  };
+}
+
+test('photos of the model: the pages with a picture, best first, with author and licence', async () => {
+  const asked = [];
+  const { searchPhotos } = await import('../src/photos.js');
+  const photos = await searchPhotos({ make: 'Volkswagen', model: 'Golf', plate: 'AB123CD', vin: 'WVW123' }, { fetcher: fakePictures(asked) });
+  assert.deepEqual(photos.map((p) => p.title), ['Volkswagen Golf', 'Volkswagen Golf VII']);
+  assert.equal(photos[0].file, 'Golf_8.jpg');
+  assert.equal(photos[0].credit, 'Foto: Vauxford · CC BY-SA 4.0 · Wikimedia Commons');
+  assert.match(photos[0].preview, /^data:image\/jpeg;base64,/);
+  assert.ok(asked.every((u) => !/AB123CD|WVW123/.test(u)), 'the plate and the frame number stay home');
+  assert.ok(asked.some((u) => u.includes('500px-Golf_8.jpg')));
+});
+
+test('the photo chosen comes from Wikimedia only, by the name of its file', async () => {
+  const { takePhoto } = await import('../src/photos.js');
+  const photo = await takePhoto({ lang: 'it', file: 'Golf_8.jpg' }, { fetcher: fakePictures() });
+  assert.equal(photo.type, 'jpg');
+  assert.equal(photo.source, 'https://commons.wikimedia.org/wiki/File:Golf_8.jpg');
+  await assert.rejects(takePhoto({ lang: 'de', file: 'Golf_8.jpg' }, { fetcher: fakePictures() }), /non valida/);
+  await assert.rejects(takePhoto({ lang: 'it', file: 'a.jpg|File:b.jpg' }, { fetcher: fakePictures() }), /non valida/);
+  const elsewhere = async (url) => (new URL(url).searchParams.get('prop') === 'imageinfo'
+    ? json({ query: { pages: [{ title: 'File:Golf 8.jpg', imageinfo: [{ thumburl: 'https://example.com/x.jpg' }] }] } })
+    : json({}, 404));
+  await assert.rejects(takePhoto({ lang: 'it', file: 'Golf_8.jpg' }, { fetcher: elsewhere }), /non trovata/);
+});
+
+test('the server offers the photos and keeps the one chosen with the files', async (t) => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'mg-'));
+  const app = await createServer({ dataDir: dir, webFetcher: fakePictures() });
+  await new Promise((r) => app.server.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${app.server.address().port}`;
+  t.after(async () => {
+    await new Promise((r) => app.server.close(r));
+    await rm(dir, { recursive: true, force: true });
+  });
+  const setup = await fetch(`${base}/api/setup`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ user: 'mario', password: 'una password lunga', device: 'test' }) });
+  const { token } = await setup.json();
+  const call = (path, body) => fetch(`${base}/api/${path}`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body: JSON.stringify(body) });
+  const found = await (await call('photos/search', { vehicle: { make: 'Volkswagen', model: 'Golf' } })).json();
+  assert.equal(found.photos.length, 2);
+  assert.equal((await call('photos/search', { vehicle: { plate: 'AB123CD' } })).status, 400);
+  const taken = await (await call('photos/take', { lang: found.photos[0].lang, file: found.photos[0].file })).json();
+  assert.match(taken.id, /^[0-9A-F-]{36}$/);
+  assert.equal(taken.type, 'jpg');
+  const file = await fetch(`${base}/api/files/${taken.id}.jpg`, { headers: { authorization: `Bearer ${token}` } });
+  assert.equal(file.status, 200);
+  assert.equal(file.headers.get('content-type'), 'image/jpeg');
+});
+
+test('the pictures of the generation of the vehicle come first', async () => {
+  const { byGeneration } = await import('../src/photos.js');
+  const list = ['Fiat Grande Panda', 'Fiat Panda (1980)', 'Fiat Panda (2012)', 'Fiat Panda (2003)'].map((title) => ({ title }));
+  assert.deepEqual(byGeneration(list, 2016).map((p) => p.title), ['Fiat Panda (2012)', 'Fiat Panda (2003)', 'Fiat Panda (1980)', 'Fiat Grande Panda']);
+  assert.deepEqual(byGeneration(list, 1990).map((p) => p.title)[0], 'Fiat Panda (1980)');
+  assert.deepEqual(byGeneration(list, NaN), list);
+});

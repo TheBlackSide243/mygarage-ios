@@ -38,7 +38,7 @@ export function key(id) {
   return String(id).toUpperCase();
 }
 
-/** The files a record points to: the photo of a vehicle, the photos and invoices of a job or an expense. */
+/** The files a record points to: the photo and the papers of a vehicle, the photos and invoices of a job or an expense. */
 export function filesOf(record) {
   const out = [];
   const add = (file) => {
@@ -46,6 +46,7 @@ export function filesOf(record) {
   };
   add(record?.photo);
   for (const file of Array.isArray(record?.files) ? record.files : []) add(file);
+  for (const file of Array.isArray(record?.documents) ? record.documents : []) add(file);
   return out;
 }
 

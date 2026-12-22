@@ -479,3 +479,96 @@ final class SyncTests: XCTestCase {
         XCTAssertTrue(a.pendingDeletes.isEmpty)
     }
 }
+
+/// What came with the photo-and-glass look: the typical interval a new plan entry starts with, the
+/// papers of a vehicle, the credit of a photo from Wikipedia, and what the instrument says.
+@MainActor
+final class InstrumentAndPapersTests: XCTestCase {
+    private var roots: [URL] = []
+
+    override func tearDown() async throws {
+        for root in roots { try? FileManager.default.removeItem(at: root) }
+    }
+
+    private func garage() -> Garage {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        roots.append(root)
+        return Garage(root: root)
+    }
+
+    /// The same cases as server/test/logic.test.js.
+    func testTheTypicalIntervalOfAnItem() {
+        func pair(_ kind: String, _ fuel: String, _ item: String) -> [Int?]? {
+            Catalog.typicalInterval(kind: kind, fuel: fuel, item: item).map { [$0.km, $0.months] }
+        }
+        XCTAssertEqual(pair("car", "petrol", "service"), [15000, 12])
+        XCTAssertEqual(pair("moto", "petrol", "service"), [6000, 12])
+        XCTAssertEqual(pair("moto", "petrol", "oil"), [6000, 12], "the oil follows the service")
+        XCTAssertEqual(pair("car", "electric", "brakePads"), [60000, nil])
+        XCTAssertEqual(pair("car", "petrol", "clutch"), [150000, nil], "not in the plan: the general one")
+        XCTAssertNil(pair("car", "petrol", "lights"))
+    }
+
+    func testThePapersAndTheCreditOfThePhotoAreRead() throws {
+        let json = """
+        {"vehicles":[{"id":"AAAAAAAA-0000-4000-8000-000000000001","name":"Panda","updated":"2026-12-22T10:00:00.000Z",
+          "photo":{"id":"CCCCCCCC-0000-4000-8000-000000000001","type":"jpg"},"photoCredit":"Foto: Tizio, CC BY-SA 4.0",
+          "photoSource":"https://commons.wikimedia.org/wiki/File:Panda.jpg",
+          "documents":[{"id":"DDDDDDDD-0000-4000-8000-000000000001","type":"pdf","name":"libretto.pdf","label":"registration"},
+                       {"id":"DDDDDDDD-0000-4000-8000-000000000002","type":"jpg","label":"other","title":"Certificato di conformità"},
+                       {"rotto":true}]}]}
+        """
+        let lists = try Garage.decoder.decode(Lists.self, from: Data(json.utf8))
+        let v = try XCTUnwrap(lists.vehicles.first)
+        XCTAssertEqual(v.photoCredit, "Foto: Tizio, CC BY-SA 4.0")
+        XCTAssertEqual(v.photoSource, "https://commons.wikimedia.org/wiki/File:Panda.jpg")
+        XCTAssertEqual(v.documents.map { Catalog.documentName($0) }, ["Libretto", "Certificato di conformità"])
+        // There and back, as it goes to the server.
+        let again = try Garage.decoder.decode(Vehicle.self, from: Garage.encoder.encode(v))
+        XCTAssertEqual(again.documents, v.documents)
+        XCTAssertEqual(again.photoCredit, v.photoCredit)
+    }
+
+    func testAPaperTakenOffAVehicleLeavesTheDisk() throws {
+        let g = garage()
+        var v = Vehicle(name: "Panda")
+        let pdf = try XCTUnwrap(g.store(data: Data("%PDF-1.4\n%%EOF".utf8), type: "pdf", name: "libretto.pdf"))
+        v.documents = [FileRef(id: pdf.id, type: pdf.type, name: pdf.name, label: "registration")]
+        g.save(v)
+        XCTAssertTrue(g.fileNames().contains(pdf.fileName))
+        XCTAssertEqual(Garage(root: g.root).vehicle(v.id)?.documents.first?.label, "registration")
+        v.documents = []
+        g.save(v)
+        XCTAssertFalse(g.hasFile(pdf.fileName))
+    }
+
+    func testWhatTheInstrumentSays() throws {
+        let task = PlanItem(vehicle: carID, kind: "service", everyKm: 15000, everyMonths: 12)
+        var s = TaskState(status: .ok)
+        s.kmLeft = 3200
+        s.dueKm = 87410
+        s.daysLeft = 300
+        s.dueDay = "2027-10-20"
+        // By km: 3.200 km to go, the needle at 11.800 of 15.000 on a scale that ends at 18.000.
+        XCTAssertFalse(DialScale.byTime(s))
+        let words = GaugeCard.words(task, s)
+        XCTAssertEqual(words.big, "3.200")
+        XCTAssertEqual(words.unit, "km")
+        let scale = try XCTUnwrap(DialScale(task: task, state: s))
+        XCTAssertEqual(scale.value, 11800)
+        XCTAssertEqual(scale.soon, 13500)
+        XCTAssertEqual(scale.angle(scale.due), 60, accuracy: 0.001)
+        XCTAssertEqual(scale.angle(99999), 90, accuracy: 0.001)
+        XCTAssertEqual(TaskText.short(s), "tra 3.200 km")
+        // The date passed and the km not: the time is what counts.
+        s.daysLeft = -61
+        XCTAssertTrue(DialScale.byTime(s))
+        XCTAssertEqual(GaugeCard.words(task, s).big, "2")
+        XCTAssertEqual(TaskText.short(s), "in ritardo di 2 mesi")
+        // Late by km.
+        s.daysLeft = 100
+        s.kmLeft = -450
+        XCTAssertEqual(GaugeCard.words(task, s).big, "450")
+        XCTAssertEqual(TaskText.short(s), "in ritardo di 450 km")
+    }
+}

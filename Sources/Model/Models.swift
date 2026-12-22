@@ -20,14 +20,20 @@ struct FileRef: Codable, Hashable, Identifiable {
     var type = "jpg"
     /// The name of the file it came from (an invoice), shown under the PDF.
     var name: String?
+    /// For a paper of the vehicle: which one (registration, ownership, insurance, other).
+    var label: String?
+    /// For a paper of the vehicle: the name you gave it.
+    var title: String?
 
     var fileName: String { id.uuidString + "." + type }
     var isPDF: Bool { type == "pdf" }
 
-    init(id: UUID = UUID(), type: String = "jpg", name: String? = nil) {
+    init(id: UUID = UUID(), type: String = "jpg", name: String? = nil, label: String? = nil, title: String? = nil) {
         self.id = id
         self.type = type
         self.name = name
+        self.label = label
+        self.title = title
     }
 
     init(from decoder: Decoder) throws {
@@ -35,6 +41,8 @@ struct FileRef: Codable, Hashable, Identifiable {
         id = try c.decode(UUID.self, forKey: .id)
         type = (c.lenient(String.self, .type) ?? "jpg").lowercased()
         name = c.lenient(String.self, .name)
+        label = c.lenient(String.self, .label)
+        title = c.lenient(String.self, .title)
     }
 }
 
@@ -96,6 +104,11 @@ struct Vehicle: Record {
     var startKm: Int?
     var startDay: String?
     var photo: FileRef?
+    /// Who took the photo and its licence, when it comes from Wikipedia, and its page there.
+    var photoCredit: String?
+    var photoSource: String?
+    /// The papers of the vehicle: the registration certificate, the insurance policy…
+    var documents: [FileRef] = []
     var notes = ""
     /// Sold or no longer used: it stays with its history.
     var archived = false
@@ -135,6 +148,9 @@ struct Vehicle: Record {
         startKm = c.number(.startKm)
         startDay = c.day(.startDay)
         photo = c.lenient(FileRef.self, .photo)
+        photoCredit = c.lenient(String.self, .photoCredit)
+        photoSource = c.lenient(String.self, .photoSource)
+        documents = c.lenient(Lossy<FileRef>.self, .documents)?.items ?? []
         notes = c.lenient(String.self, .notes) ?? ""
         archived = c.lenient(Bool.self, .archived) ?? false
         specs = c.lenient(Specs.self, .specs)
