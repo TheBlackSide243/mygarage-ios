@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 50" width="1200" height="50" role="img" aria-label="SWIFTUI · IPHONE · IPAD · SELF-HOSTED SERVER · NODE.JS · DOCKER · WEB">
+<defs>
+<linearGradient id="m" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".12" stop-color="#fff"/><stop offset=".88" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<mask id="mk"><rect width="1200" height="50" fill="url(#m)"/></mask>
+<g id="seq" font-family="ui-monospace,'SF Mono','Cascadia Mono',Consolas,Menlo,'DejaVu Sans Mono',monospace" font-size="17" fill="#aeb6d6" letter-spacing="1"><text x="0.0" y="31" textLength="86.8" lengthAdjust="spacingAndGlyphs">SWIFTUI</text><path d="M109.8 20l5 5l-5 5l-5 -5z" fill="#22D3EE"/><text x="132.8" y="31" textLength="74.4" lengthAdjust="spacingAndGlyphs">IPHONE</text><path d="M230.2 20l5 5l-5 5l-5 -5z" fill="#FBBF24"/><text x="253.2" y="31" textLength="49.6" lengthAdjust="spacingAndGlyphs">IPAD</text><path d="M325.8 20l5 5l-5 5l-5 -5z" fill="#22D3EE"/><text x="348.8" y="31" textLength="223.2" lengthAdjust="spacingAndGlyphs">SELF-HOSTED SERVER</text><path d="M595.0 20l5 5l-5 5l-5 -5z" fill="#FBBF24"/><text x="618.0" y="31" textLength="86.8" lengthAdjust="spacingAndGlyphs">NODE.JS</text><path d="M727.8 20l5 5l-5 5l-5 -5z" fill="#22D3EE"/><text x="750.8" y="31" textLength="74.4" lengthAdjust="spacingAndGlyphs">DOCKER</text><path d="M848.2 20l5 5l-5 5l-5 -5z" fill="#FBBF24"/><text x="871.2" y="31" textLength="37.2" lengthAdjust="spacingAndGlyphs">WEB</text><path d="M931.4 20l5 5l-5 5l-5 -5z" fill="#22D3EE"/></g>
+</defs>
+<rect width="1200" height="50" rx="14" fill="#0a0b18"/>
+<rect x=".75" y=".75" width="1198.5" height="48.5" rx="13.5" fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="1.5"/>
+<g mask="url(#mk)"><g>
+<use href="#seq" x="0.0"/><use href="#seq" x="954.4"/><use href="#seq" x="1908.8"/>
+<animateTransform attributeName="transform" type="translate" from="0 0" to="-954.4 0" dur="15s" repeatCount="indefinite"/>
+</g></g>
+</svg>

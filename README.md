@@ -1,10 +1,19 @@
-<p align="center"><img src="server/web/icon.png" width="128" alt="MyGarage"></p>
+<p align="center">
+  <img src="docs/readme/hero.svg" width="100%" alt="MyGarage: il garage in tasca · the garage in your pocket">
+</p>
 
-# MyGarage
+<p align="center">
+  <img src="docs/readme/ticker.svg" width="100%" alt="SwiftUI · iPhone · iPad · server da tenere in casa · Node.js · Docker · web">
+</p>
 
-[Italiano](#italiano) · [English](#english)
+<p align="center">
+  <a href="#italiano"><b>Italiano</b></a> · <a href="#english"><b>English</b></a>
+</p>
 
-## Italiano
+<a name="italiano"></a>
+<p align="center">
+  <img src="docs/readme/h-it.svg" width="100%" alt="Italiano">
+</p>
 
 **Il garage in tasca.** Le tue auto e le tue moto, i tagliandi e le manutenzioni, le scadenze e quanto
 spendi: un'app per iPhone e iPad e un server da tenere sulla tua NAS, con il sito da aprire sul computer.
@@ -41,7 +50,10 @@ più dispositivi, il sito e la scheda tecnica con l'IA. È un'immagine Docker
 Tutti i diritti riservati: il codice è pubblico perché si possa leggere. Puoi usare l'app e il server per
 te e per la tua famiglia; il resto è nella [licenza](LICENSE).
 
-## English
+<a name="english"></a>
+<p align="center">
+  <img src="docs/readme/h-en.svg" width="100%" alt="English">
+</p>
 
 **Your garage in your pocket.** Your cars and motorbikes, services and maintenance, deadlines and what you
 spend: an app for iPhone and iPad and a server for your own NAS, with a web site for the computer.
@@ -74,3 +86,9 @@ you the web site and the AI technical sheet. See the [guide](docs/self-hosting.m
 ### License
 All rights reserved: the source is public so it can be read. You may use the app and the server for
 yourself and your household; see the [license](LICENSE).
+
+<p align="center"><img src="docs/readme/footer.svg" width="100%" alt=""></p>
+
+<p align="center">
+  <sub>Le altre mie app · More of my apps: <a href="https://github.com/TheBlackSide243"><b>github.com/TheBlackSide243</b></a> · <a href="https://link.tbsgaming.win">link.tbsgaming.win</a></sub>
+</p>
