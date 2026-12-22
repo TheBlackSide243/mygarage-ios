@@ -78,9 +78,9 @@ enum Demo {
         func ago(_ days: Int) -> String { Day.add(today, days: -days) }
         func ahead(_ days: Int) -> String { Day.add(today, days: days) }
 
-        var panda = Vehicle(id: pandaID, kind: "car", make: "Fiat", model: "Panda", version: "1.2 69 CV Lounge", year: 2016,
+        var panda = Vehicle(id: pandaID, kind: "car", make: "Fiat", model: "Panda", version: "1.2 69 CV Easy", year: 2018,
                             fuel: "petrol", plate: "FX482KM", startKm: 61200, startDay: ago(760))
-        panda.registered = "2016-03-14"
+        panda.registered = "2018-03-14"
         panda.notes = "Olio 5W-40, 2,9 litri. Gomme 175/65 R14."
         if let image = photo(), let file = g.store(image: image) {
             panda.photo = file

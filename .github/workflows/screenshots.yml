@@ -45,7 +45,7 @@ jobs:
       - name: Demo photo
         run: |
           curl -fsSL --retry 3 -A "MyGarage-screenshots/1.0 (GitHub Actions)" -o "$RUNNER_TEMP/demo-photo.jpg" \
-            "https://commons.wikimedia.org/wiki/Special:FilePath/Fiat%20Panda%201.2%208V%20Lounge%20(III)%20%E2%80%93%20Frontansicht%20(1),%2025.%20Februar%202012,%20D%C3%BCsseldorf.jpg?width=1600" \
+            "https://commons.wikimedia.org/wiki/Special:FilePath/2018%20Fiat%20Panda%20Easy%201.2.jpg?width=1600" \
             || rm -f "$RUNNER_TEMP/demo-photo.jpg"
           ls -la "$RUNNER_TEMP/demo-photo.jpg" || true
 
@@ -55,7 +55,7 @@ jobs:
           SCREENS: ${{ inputs.screens }}
           THEME: ${{ inputs.theme }}
           DEMO_PHOTO: ${{ runner.temp }}/demo-photo.jpg
-          DEMO_CREDIT: 'Foto: M 93 · CC BY-SA 3.0 de · Wikimedia Commons'
+          DEMO_CREDIT: 'Foto: Vauxford · CC BY-SA 4.0 · Wikimedia Commons'
 
       - uses: actions/upload-artifact@v4
         if: always()
