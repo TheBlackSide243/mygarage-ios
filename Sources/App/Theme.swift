@@ -51,7 +51,7 @@ struct Palette: Identifiable, Equatable {
     /// Dark, the look the app is born with.
     static let notte = Palette(
         id: "notte", name: "Notte", dark: true,
-        bg: Color(hex: 0x0b0c0e), panel: Color(hex: 0x1a1b1e), veil: .white.opacity(0.07), glass: Color(hex: 0x131417).opacity(0.55),
+        bg: Color(hex: 0x0b0c0e), panel: Color(hex: 0x1a1b1e), veil: .white.opacity(0.07), glass: Color(hex: 0x131417).opacity(0.72),
         deep: Color(hex: 0x141518), input: Color(hex: 0x2a2b30), line: .white.opacity(0.08), track: .white.opacity(0.13),
         text: Color(hex: 0xf3f0e8), sub: Color(hex: 0xa4a7af), accent: Color(hex: 0xf3f0e8), onAccent: Color(hex: 0x111214),
         good: Color(hex: 0x30d158), warn: Color(hex: 0xffb000), bad: Color(hex: 0xff3b30),
@@ -59,7 +59,7 @@ struct Palette: Identifiable, Equatable {
     /// Daylight: warm paper, dark ink.
     static let giorno = Palette(
         id: "giorno", name: "Giorno", dark: false,
-        bg: Color(hex: 0xeceae4), panel: Color(hex: 0xf8f7f4), veil: .white.opacity(0.62), glass: Color(hex: 0xf4f3ef).opacity(0.6),
+        bg: Color(hex: 0xeceae4), panel: Color(hex: 0xf8f7f4), veil: .white.opacity(0.62), glass: Color(hex: 0xf4f3ef).opacity(0.74),
         deep: Color(hex: 0xe6e4dd), input: Color(hex: 0xe0ded7), line: .black.opacity(0.08), track: .black.opacity(0.11),
         text: Color(hex: 0x17181b), sub: Color(hex: 0x5f626b), accent: Color(hex: 0x17181b), onAccent: Color(hex: 0xf6f4ee),
         good: Color(hex: 0x1faa4b), warn: Color(hex: 0xf0a000), bad: Color(hex: 0xe5342a),
@@ -456,6 +456,8 @@ struct StatTile: View {
                 .contentTransition(.numericText())
                 .animation(.snappy(duration: 0.3), value: value)
                 .lineLimit(1).minimumScaleFactor(0.5)
+                // A long amount is drawn smaller: the row keeps its height, so the tiles stay level.
+                .frame(minHeight: 28, alignment: .leading)
             Text(LocalizedStringKey(label)).font(.caption).foregroundStyle(Theme.sub)
                 .lineLimit(1).minimumScaleFactor(0.65)
         }

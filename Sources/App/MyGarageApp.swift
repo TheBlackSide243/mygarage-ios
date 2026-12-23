@@ -29,6 +29,7 @@ struct MyGarageApp: App {
             }
             .environment(garage)
             .environment(sync)
+            .task { await Demo.ready() }
             .onOpenURL { url in
                 if let request = SyncService.LinkRequest(url) { link = request }
             }

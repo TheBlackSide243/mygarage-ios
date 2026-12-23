@@ -209,7 +209,7 @@ struct VehicleView: View {
     private func glassSheet(_ v: Vehicle, jobs: [Job]) -> some View {
         let next = garage.headline(of: v)
         let open = garage.deadlineStates(of: v).filter { !$0.deadline.done }
-        let line = [v.line, Catalog.fuelName(v.fuel), Format.km(garage.km(of: v))].filter { !$0.isEmpty && $0 != "—" }.joined(separator: " · ")
+        let line = [v.detail, Catalog.fuelName(v.fuel), Format.km(garage.km(of: v))].filter { !$0.isEmpty && $0 != "—" }.joined(separator: " · ")
         return VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .center, spacing: 12) {

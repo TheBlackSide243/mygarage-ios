@@ -172,6 +172,17 @@ struct Vehicle: Record {
         if let year { parts.append(String(year)) }
         return parts.joined(separator: " ")
     }
+
+    /// What the title leaves out: under a name of its own the whole line, under make and model
+    /// only version and year.
+    var detail: String {
+        guard name.trimmingCharacters(in: .whitespaces).isEmpty else { return line }
+        let both = [make, model].map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        guard !both.isEmpty else { return line }
+        var parts = [version.trimmingCharacters(in: .whitespaces)].filter { !$0.isEmpty }
+        if let year { parts.append(String(year)) }
+        return parts.joined(separator: " · ")
+    }
 }
 
 /// An entry of the maintenance plan: what to do and how often (by km, by time or both).

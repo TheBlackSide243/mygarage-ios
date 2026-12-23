@@ -12,7 +12,7 @@ on:
         description: Only these demo screens, separated by spaces (vehicle:history is a part of one); empty for all
         default: ''
       theme:
-        description: The look (notte or giorno); empty for the app's own
+        description: The look (notte, giorno, or "notte giorno" for both); empty for the app's own
         default: ''
 
 permissions:

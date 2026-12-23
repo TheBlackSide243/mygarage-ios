@@ -259,6 +259,13 @@ function vehicleLine(v) {
   return [v.make, v.model, v.version, v.year].filter(Boolean).join(' ');
 }
 
+// What the title leaves out: under a name of its own the whole line, under make and model only
+// version and year.
+function vehicleDetail(v) {
+  if (v.name?.trim() || !(v.make || v.model)) return vehicleLine(v);
+  return [v.version, v.year].filter(Boolean).join(' · ');
+}
+
 function kindIcon(kind) {
   return kind === 'moto' || kind === 'scooter' ? 'moto' : kind === 'van' || kind === 'camper' ? 'van' : 'car';
 }
@@ -768,7 +775,7 @@ function vehicleView() {
       h('button', { class: 'round glass', title: 'Modifica', 'aria-label': 'Modifica il veicolo', onclick: () => vehicleDialog(v) }, icon('edit'))),
     h('div', { class: 'sheet' },
       h('div', { class: 'sheet-head' }, h('h1', {}, vehicleName(v)), v.plate ? plate(v.plate) : null),
-      h('p', { class: 'sheet-sub' }, [vehicleLine(v) || VEHICLE_KIND[v.kind], FUEL[v.fuel], kmText(f.km)].filter(Boolean).join(' · '),
+      h('p', { class: 'sheet-sub' }, [vehicleDetail(v) || (vehicleLine(v) ? '' : VEHICLE_KIND[v.kind]), FUEL[v.fuel], kmText(f.km)].filter(Boolean).join(' · '),
         v.archived ? h('span', { class: 'tag' }, 'Venduto') : null),
       h('div', { class: 'cluster' },
         gaugeCard(v, next, sweep),

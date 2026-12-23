@@ -3,7 +3,9 @@
 # Needs the Xcode project generated (xcodegen generate).
 # Usage: scripts/screenshots.sh <out dir> [iphone|ipad]   (no second argument: both)
 # SCREENS: the demo screens, separated by spaces; `vehicle:history` is a screen scrolled to a part.
-# THEME: notte or giorno; empty for the app's own. DEMO_PHOTO: a photo for the first vehicle.
+# THEME: notte, giorno or both ("notte giorno": the pictures of the second get its name at the end);
+# empty for the app's own. DEMO_PHOTO: a photo for the first vehicle.
+# SETTLE: seconds left to the screen after the app says it is drawn (3).
 set -euo pipefail
 
 OUT="${1:-screenshots}"
@@ -42,7 +44,7 @@ sys.exit(1)
 
 shoot() {
   local kind="$1"; shift
-  local found udid name data
+  local found udid name data ready waited
   found="$(pick "$@")" || { echo "no simulator for $kind"; return 0; }
   udid="${found%%|*}"; name="${found#*|}"
   echo "== $kind: $name ($udid)"
@@ -52,27 +54,48 @@ shoot() {
   xcrun simctl status_bar "$udid" override --time "9:41" --batteryState charged --batteryLevel 100 \
     --cellularMode active --cellularBars 4 --wifiBars 3 || true
   xcrun simctl install "$udid" "$APP"
+  data="$(xcrun simctl get_app_container "$udid" "$BUNDLE" data 2>/dev/null || true)"
   # The photo of the first vehicle of the demo, in the app's own Documents.
-  if [ -n "${DEMO_PHOTO:-}" ] && [ -f "$DEMO_PHOTO" ]; then
-    data="$(xcrun simctl get_app_container "$udid" "$BUNDLE" data 2>/dev/null || true)"
-    if [ -n "$data" ]; then mkdir -p "$data/Documents" && cp "$DEMO_PHOTO" "$data/Documents/demo-photo.jpg"; fi
+  if [ -n "$data" ] && [ -n "${DEMO_PHOTO:-}" ] && [ -f "$DEMO_PHOTO" ]; then
+    mkdir -p "$data/Documents" && cp "$DEMO_PHOTO" "$data/Documents/demo-photo.jpg"
   fi
+  # The file the app leaves when the screen is drawn.
+  ready="${data:+$data/Library/Caches/demo-ready}"
   local screens="${SCREENS:-welcome dial choice garage vehicle vehicle:plan vehicle:documents vehicle:history moto van agenda history spending settings task document editor empty}"
-  local item s part file tries
+  local item s part file tries theme first=""
+  for theme in ${THEME:-own}; do
+  [ -z "$first" ] && first="$theme"
   for item in $screens; do
     s="${item%%:*}"; part=""
     case "$item" in *:*) part="${item#*:}" ;; esac
     file="$kind-$s${part:+-$part}"
+    [ "$theme" != "$first" ] && file="$file-$theme"
     xcrun simctl terminate "$udid" "$BUNDLE" 2>/dev/null || true
+    [ -n "$ready" ] && rm -f "$ready"
     tries=0
-    until xcrun simctl launch "$udid" "$BUNDLE" -demo -screen "$s" ${part:+-part "$part"} ${THEME:+-theme "$THEME"} \
+    until xcrun simctl launch "$udid" "$BUNDLE" -demo -screen "$s" ${part:+-part "$part"} $([ "$theme" != own ] && echo "-theme $theme") \
         ${DEMO_PHOTO:+-demo-photo "$DEMO_PHOTO"} -demo-credit "${DEMO_CREDIT:-}" -AppleLanguages "(it)" -AppleLocale it_IT >/dev/null; do
       tries=$((tries + 1)); [ $tries -ge 4 ] && { echo "   $file: the app did not open"; continue 2; }
       sleep 15
     done
-    sleep 7
+    # A simulator without a graphics card can take many seconds to draw a screen: wait for the app
+    # to say so, then for sheets and needles to settle.
+    waited=0
+    if [ -n "$ready" ]; then
+      until [ -f "$ready" ] || [ $waited -ge 60 ]; do sleep 1; waited=$((waited + 1)); done
+    else
+      sleep 7
+    fi
+    sleep "${SETTLE:-3}"
     xcrun simctl io "$udid" screenshot --type=png "$OUT/$file.png" >/dev/null
-    echo "   $file.png"
+    # Still the launch screen: one flat colour makes a very small file.
+    tries=0
+    while [ $(( $(wc -c < "$OUT/$file.png") )) -lt 120000 ] && [ $tries -lt 5 ]; do
+      tries=$((tries + 1)); sleep 5
+      xcrun simctl io "$udid" screenshot --type=png "$OUT/$file.png" >/dev/null
+    done
+    echo "   $file.png (${waited}s, $tries more)"
+  done
   done
   xcrun simctl shutdown "$udid" || true
 }

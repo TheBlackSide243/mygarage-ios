@@ -20,6 +20,15 @@ enum Demo {
     /// spending, data.
     static var part: String? { value("-part") }
 
+    /// A little after the screen is up, an empty file in Caches: the script that takes the pictures
+    /// waits for it, since a simulator can take seconds to draw the first one.
+    static func ready() async {
+        guard isOn else { return }
+        try? await Task.sleep(for: .seconds(3))
+        let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        try? Data().write(to: caches.appendingPathComponent("demo-ready"))
+    }
+
     static var tab: RootTab {
         switch screen {
         case "agenda": .agenda
@@ -82,6 +91,19 @@ enum Demo {
                             fuel: "petrol", plate: "FX482KM", startKm: 61200, startDay: ago(760))
         panda.registered = "2018-03-14"
         panda.notes = "Olio 5W-40, 2,9 litri. Gomme 175/65 R14."
+        panda.specs = Specs(items: [
+            SpecItem(key: "engine", value: "4 cilindri in linea, 8 valvole"),
+            SpecItem(key: "displacement", value: "1.242 cm³"),
+            SpecItem(key: "power", value: "51 kW (69 CV) a 5.500 giri"),
+            SpecItem(key: "torque", value: "102 Nm a 3.000 giri"),
+            SpecItem(key: "gearbox", value: "Manuale a 5 marce"),
+            SpecItem(key: "tank", value: "37 litri"),
+            SpecItem(key: "oil", value: "5W-40, 2,9 litri"),
+            SpecItem(key: "tyres", value: "175/65 R14"),
+            SpecItem(key: "serviceInterval", value: "15.000 km o 12 mesi"),
+        ], summary: "Citycar a cinque porte con il 1.2 Fire a benzina.",
+           sources: [SpecSource(title: "Wikipedia (it) – Fiat Panda", url: "https://it.wikipedia.org/wiki/Fiat_Panda")],
+           day: ago(40))
         if let image = photo(), let file = g.store(image: image) {
             panda.photo = file
             panda.photoCredit = value("-demo-credit")
