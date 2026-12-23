@@ -241,6 +241,9 @@ async function api(method, path, body, raw) {
     render();
   }
   if (!res.ok) throw new Error(data?.error ?? `Errore ${res.status}`);
+  // A slow answer (the AI) starts with 200 before the server knows how it ends: a failure then
+  // comes in the body.
+  if (data?.late === true && typeof data.error === 'string') throw new Error(data.error);
   return data;
 }
 

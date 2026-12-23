@@ -100,6 +100,55 @@ test('the server asks Ollama with the pages found and answers the sheet', async 
   assert.deepEqual(status.ai, { available: true, model: 'qwen3:8b', search: false });
 });
 
+test('a slow answer of the AI is kept alive with spaces, and tells a late failure in its body', async (t) => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'mg-slow-'));
+  let fail = false;
+  const ollama = async (url) => {
+    if (String(url).endsWith('/api/chat')) {
+      await new Promise((r) => setTimeout(r, 400));
+      if (fail) return json({ error: 'out of memory' }, 500);
+      return json({ message: { content: JSON.stringify({ power: '51 kW (69 CV)', sources: [1] }) } });
+    }
+    return json({ models: [] });
+  };
+  // A proxy would wait 100 seconds; here the answer is "slow" after 60 ms, with a space every 60.
+  const app = await createServer({ dataDir: dir, ollamaURL: 'http://ollama:11434', fetcher: ollama, webFetcher: fakeWikipedia(), patience: { after: 60, every: 60 } });
+  await new Promise((r) => app.server.listen(0, '127.0.0.1', r));
+  t.after(async () => {
+    await new Promise((r) => app.server.close(r));
+    await rm(dir, { recursive: true, force: true });
+  });
+  const base = `http://127.0.0.1:${app.server.address().port}`;
+  const token = (await (await fetch(`${base}/api/setup`, { method: 'POST', body: JSON.stringify({ user: 'Anna', password: 'una password lunga' }) })).json()).token;
+  const headers = { authorization: `Bearer ${token}` };
+  await fetch(`${base}/api/settings`, { method: 'PUT', headers, body: JSON.stringify({ aiModel: 'qwen3:8b' }) });
+  const ask = () => fetch(`${base}/api/ai/specs`, { method: 'POST', headers, body: JSON.stringify({ vehicle: { make: 'Fiat', model: 'Panda' } }) });
+
+  // What is wrong with the request is still said at once, with its own status.
+  const wrong = await fetch(`${base}/api/ai/specs`, { method: 'POST', headers, body: JSON.stringify({ vehicle: {} }) });
+  assert.equal(wrong.status, 400);
+
+  const res = await ask();
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('cache-control'), /no-transform/);
+  const text = await res.text();
+  assert.match(text, /^ {3,}\{/, 'spaces first, then the answer');
+  assert.deepEqual(JSON.parse(text).items, [{ key: 'power', value: '51 kW (69 CV)' }]);
+
+  fail = true;
+  const late = await ask();
+  assert.equal(late.status, 200);
+  const told = await late.json();
+  assert.equal(told.late, true);
+  assert.match(told.error, /L'IA non ha risposto/);
+
+  // The other slow road, a question to the model, goes the same way.
+  fail = false;
+  const chat = await fetch(`${base}/api/ai/chat`, { method: 'POST', headers, body: JSON.stringify({ prompt: 'Quanto fa?' }) });
+  assert.equal(chat.status, 200);
+  assert.match(await chat.text(), /^ +\{"text":/);
+});
+
 // ---------- a photo of the model from Wikipedia ----------
 
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]);

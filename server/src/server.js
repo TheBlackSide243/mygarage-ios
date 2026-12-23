@@ -81,6 +81,46 @@ function send(res, status, body, headers = {}) {
   res.end(json ? JSON.stringify(body) : body);
 }
 
+/**
+ * An answer that may take minutes, while the model writes. A proxy in front of the server gives up
+ * on a request that stays silent (Cloudflare after 100 seconds, with a 524), and so does the iPhone.
+ * A quick answer goes out as usual, with its own status. A slow one starts with 200 and a space
+ * every few seconds (spaces before JSON mean nothing to whoever reads it) and ends with the
+ * answer; if the work fails by then, the status is gone, so it ends with {"error": …, "late": true}
+ * and the site and the app look for that.
+ */
+async function patiently(res, work, { after = 10_000, every = 10_000 } = {}) {
+  let timer;
+  const quick = await Promise.race([
+    work.then((value) => ({ value }), (error) => ({ error })),
+    new Promise((resolve) => { timer = setTimeout(() => resolve(null), after); }),
+  ]);
+  clearTimeout(timer);
+  if (quick) {
+    if (quick.error) throw quick.error;
+    return send(res, 200, quick.value);
+  }
+  res.writeHead(200, {
+    'content-type': 'application/json; charset=utf-8',
+    // no-transform: a proxy that compresses would hold the spaces back; the other is for nginx.
+    'cache-control': 'no-store, no-transform',
+    'x-accel-buffering': 'no',
+  });
+  const beat = () => { if (!res.writableEnded && !res.destroyed) res.write(' '); };
+  beat();
+  const beating = setInterval(beat, every);
+  try {
+    const value = await work;
+    res.end(JSON.stringify(value));
+  } catch (error) {
+    const status = error.status ?? 500;
+    if (status === 500) console.error(error);
+    res.end(JSON.stringify({ error: status === 500 ? 'Errore del server.' : error.message, late: true }));
+  } finally {
+    clearInterval(beating);
+  }
+}
+
 function cookies(req) {
   const out = {};
   for (const part of (req.headers.cookie ?? '').split(';')) {
@@ -162,7 +202,7 @@ function sessionCookie(req, token, maxAge = TOKEN_DAYS * 86_400) {
     : `${COOKIE_HTTP}=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}`;
 }
 
-export async function createServer({ dataDir, webDir = path.join(here, '..', 'web'), ollamaURL = '', searxURL = '', fetcher, webFetcher, setupCode = makeSetupCode() } = {}) {
+export async function createServer({ dataDir, webDir = path.join(here, '..', 'web'), ollamaURL = '', searxURL = '', fetcher, webFetcher, setupCode = makeSetupCode(), patience } = {}) {
   await fs.mkdir(dataDir, { recursive: true });
   const store = await new Store(dataDir).open();
   const auth = await new Auth(dataDir).open();
@@ -547,20 +587,23 @@ export async function createServer({ dataDir, webDir = path.join(here, '..', 'we
         if (!model) throw new HttpError(503, 'Nessun modello scelto: sceglilo nelle impostazioni del sito.');
         const vehicle = body.vehicle ?? {};
         if (!String(vehicle.make ?? '').trim() && !String(vehicle.model ?? '').trim()) throw new HttpError(400, 'Scrivi prima marca e modello del veicolo.');
-        const sources = await lookUp(vehicle, { fetcher: web, searx: searx() });
-        let text;
-        try {
-          text = await ollama.chat(model, {
-            system: 'Sei un meccanico esperto e conosci bene le schede tecniche di auto e moto. Rispondi in italiano, solo con il JSON chiesto.',
-            prompt: specsPrompt(vehicle, sources),
-            format: SCHEMA,
-            context: 12_288,
-            timeout: 280_000,
-          });
-        } catch (error) {
-          throw new HttpError(502, `L'IA non ha risposto: ${error.message}`);
-        }
-        return send(res, 200, cleanSheet(text, sources, model, isoNow().slice(0, 10)));
+        // Minutes, with a big model: the answer is kept alive while it writes.
+        return patiently(res, (async () => {
+          const sources = await lookUp(vehicle, { fetcher: web, searx: searx() });
+          let text;
+          try {
+            text = await ollama.chat(model, {
+              system: 'Sei un meccanico esperto e conosci bene le schede tecniche di auto e moto. Rispondi in italiano, solo con il JSON chiesto.',
+              prompt: specsPrompt(vehicle, sources),
+              format: SCHEMA,
+              context: 12_288,
+              timeout: 280_000,
+            });
+          } catch (error) {
+            throw new HttpError(502, `L'IA non ha risposto: ${error.message}`);
+          }
+          return cleanSheet(text, sources, model, isoNow().slice(0, 10));
+        })(), patience);
       }
       // Whatever else the app asks (reading an invoice): the app writes the question, the server
       // only passes it to its model, with a photo when there is one.
@@ -576,12 +619,13 @@ export async function createServer({ dataDir, webDir = path.join(here, '..', 'we
           image = Buffer.from(body.image, 'base64');
           if (image.length < 100) throw new HttpError(400, 'Foto non valida.');
         }
-        try {
-          const text = await ollama.chat(model, { system, prompt: question, image, format: body.json === true ? 'json' : null });
-          return send(res, 200, { text });
-        } catch (error) {
-          throw new HttpError(502, `L'IA non ha risposto: ${error.message}`);
-        }
+        return patiently(res, (async () => {
+          try {
+            return { text: await ollama.chat(model, { system, prompt: question, image, format: body.json === true ? 'json' : null }) };
+          } catch (error) {
+            throw new HttpError(502, `L'IA non ha risposto: ${error.message}`);
+          }
+        })(), patience);
       }
     }
 

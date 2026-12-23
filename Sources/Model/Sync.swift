@@ -423,6 +423,12 @@ final class SyncService {
             if let message { throw SyncError.message(message) }
             throw SyncError.message(String(localized: "Il server ha risposto \(status)."))
         }
+        // A slow answer (the AI) starts with 200 before the server knows how it ends: a failure
+        // then comes in the body, as {"error": …, "late": true}.
+        if data.count < 4000, let late = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           late["late"] as? Bool == true, let message = late["error"] as? String {
+            throw SyncError.message(message)
+        }
         return data
     }
 }

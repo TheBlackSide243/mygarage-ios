@@ -66,6 +66,10 @@ In casa basta `http://`. Da fuori serve **HTTPS**: un proxy come Nginx Proxy Man
 tunnel Cloudflare, che porta il tuo dominio a `http://<server>:30350`. Non aprire la porta del server
 direttamente su internet.
 
+La ricerca con l'IA può durare qualche minuto: mentre il modello scrive il server tiene viva la
+risposta, così funziona anche dietro i proxy che chiudono le richieste rimaste in silenzio
+(Cloudflare lo fa dopo 100 secondi).
+
 ### 6. Backup
 Tutto è nella cartella dei dati (`/data` nel container): `garage.json`, la cartella `files` con foto e
 fatture, e `auth.json` con l'account. Basta copiarla, a server fermo o anche acceso.
@@ -90,4 +94,6 @@ The iPhone app works on its own. The server keeps **the same garage on all your 
 4. **AI**: on the site, Impostazioni → Intelligenza artificiale, choose an Ollama model; then
    *Cerca con l'IA* on a vehicle's technical sheet.
 5. **From outside the house** put a reverse proxy with HTTPS (or a Cloudflare tunnel) in front of it.
+   The AI search can take minutes: the server keeps its answer alive while the model writes, so it
+   also works behind proxies that drop silent requests (Cloudflare does after 100 seconds).
 6. **Back up** the data folder: `garage.json`, `files/` and `auth.json`.
