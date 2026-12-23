@@ -14,12 +14,17 @@ export const FUELS = [
 export const ITEMS = [
   ['service', 'Tagliando'], ['oil', 'Olio motore'], ['oilFilter', 'Filtro olio'], ['airFilter', 'Filtro aria'],
   ['cabinFilter', 'Filtro abitacolo'], ['fuelFilter', 'Filtro carburante'], ['sparkPlugs', 'Candele'], ['glowPlugs', 'Candelette'],
-  ['timingBelt', 'Cinghia distribuzione'], ['auxBelt', 'Cinghia servizi'], ['waterPump', 'Pompa acqua'], ['coolant', 'Liquido refrigerante'],
-  ['brakeFluid', 'Liquido freni'], ['brakePads', 'Pastiglie freni'], ['brakeDiscs', 'Dischi freni'], ['tyres', 'Pneumatici'],
-  ['alignment', 'Convergenza'], ['shocks', 'Ammortizzatori'], ['gearboxOil', 'Olio cambio'], ['clutch', 'Frizione'],
-  ['battery', 'Batteria'], ['aircon', 'Climatizzatore'], ['wipers', 'Spazzole tergicristallo'], ['lights', 'Lampadine'],
-  ['chain', 'Kit catena'], ['cvtBelt', 'Cinghia variatore'], ['rollers', 'Rulli variatore'], ['forkOil', 'Olio forcella'],
-  ['valves', 'Gioco valvole'], ['dpf', 'Filtro antiparticolato'], ['adblue', 'AdBlue'], ['gasFilter', 'Filtri GPL/metano'],
+  ['timingBelt', 'Cinghia distribuzione'], ['timingChain', 'Catena distribuzione'], ['auxBelt', 'Cinghia servizi'],
+  ['waterPump', 'Pompa acqua'], ['coolant', 'Liquido refrigerante'], ['radiator', 'Radiatore'], ['brakeFluid', 'Liquido freni'],
+  ['brakePads', 'Pastiglie freni'], ['brakeDiscs', 'Dischi freni'], ['tyres', 'Pneumatici'], ['alignment', 'Convergenza'],
+  ['shocks', 'Ammortizzatori'], ['suspension', 'Bracci e silent block'], ['wheelBearings', 'Cuscinetti ruota'],
+  ['cvJoints', 'Giunti e cuffie semiassi'], ['steeringFluid', 'Olio servosterzo'], ['gearboxOil', 'Olio cambio'],
+  ['frontDiffOil', 'Olio differenziale anteriore'], ['transferOil', 'Olio ripartitore'], ['rearDiffOil', 'Olio differenziale posteriore'],
+  ['clutch', 'Frizione'], ['flywheel', 'Volano'], ['battery', 'Batteria'], ['alternator', 'Alternatore'], ['starter', 'Motorino d\'avviamento'],
+  ['aircon', 'Climatizzatore'], ['wipers', 'Spazzole tergicristallo'], ['lights', 'Lampadine'], ['chain', 'Kit catena'],
+  ['cvtBelt', 'Cinghia variatore'], ['rollers', 'Rulli variatore'], ['forkOil', 'Olio forcella'], ['valves', 'Gioco valvole'],
+  ['dpf', 'Filtro antiparticolato'], ['egr', 'Valvola EGR'], ['turbo', 'Turbina'], ['injectors', 'Iniettori'],
+  ['exhaust', 'Scarico'], ['adblue', 'AdBlue'], ['gasFilter', 'Filtri GPL/metano'],
 ];
 export const ITEM = Object.fromEntries(ITEMS);
 
@@ -90,12 +95,16 @@ export function defaultPlan(kind, fuel) {
   return plan;
 }
 
-/** Typical intervals [km, months] of the items a plan does not start with. */
+/**
+ * Typical intervals [km, months] of the items a plan does not start with. The repairs done when
+ * something breaks (turbo, alternator, wheel bearings…) have none.
+ */
 const TYPICAL = {
   airFilter: [30000, 24], cabinFilter: [15000, 12], fuelFilter: [30000, 24], sparkPlugs: [60000, 48], glowPlugs: [100000, null],
   timingBelt: [120000, 60], auxBelt: [90000, 60], waterPump: [120000, 60], coolant: [null, 48], brakeFluid: [null, 24],
   brakePads: [40000, null], brakeDiscs: [80000, null], tyres: [40000, 60], alignment: [30000, 24], shocks: [100000, null],
-  gearboxOil: [60000, 48], clutch: [150000, null], battery: [null, 60], aircon: [null, 24], wipers: [null, 12],
+  gearboxOil: [60000, 48], frontDiffOil: [60000, 48], transferOil: [60000, 48], rearDiffOil: [60000, 48],
+  clutch: [150000, null], battery: [null, 60], aircon: [null, 24], wipers: [null, 12],
   chain: [20000, null], cvtBelt: [15000, 24], rollers: [15000, null], forkOil: [30000, 36], valves: [24000, null],
   dpf: [150000, null], gasFilter: [20000, 12],
 };

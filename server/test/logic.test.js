@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import {
   isDay, nextInspection, addMonths, addDays, daysBetween, defaultPlan, typicalInterval, currentKm, kmPerDay, lastDone, taskState, deadlineState, nextDue,
-  agenda, headline, costs, totals, monthly, costPerKm, ITEM, SPEND_GROUP, taskKey,
+  agenda, headline, costs, totals, monthly, costPerKm, ITEM, ITEMS, SPEND_GROUP, taskKey,
 } from '../web/logic.mjs';
 
 const CAR = 'AAAAAAAA-0000-4000-8000-000000000001';
@@ -17,6 +18,32 @@ test('days and months: the 31st, leap years, summer time', () => {
   assert.equal(addDays('2026-12-31', 1), '2027-01-01');
   assert.ok(isDay('2026-02-28') && isDay('2028-02-29'));
   assert.ok(!isDay('2026-02-30') && !isDay('2026-02-29') && !isDay('2026-13-01') && !isDay(null));
+});
+
+test('the oils of a four-wheel drive are items with a typical interval; a repair has none', () => {
+  assert.equal(ITEM.frontDiffOil, 'Olio differenziale anteriore');
+  assert.equal(ITEM.transferOil, 'Olio ripartitore');
+  assert.equal(ITEM.rearDiffOil, 'Olio differenziale posteriore');
+  for (const key of ['frontDiffOil', 'transferOil', 'rearDiffOil']) {
+    assert.deepEqual(typicalInterval('car', 'diesel', key), [60000, 48]);
+    // Not every car has them: they are not on the plan a new vehicle starts with.
+    assert.ok(!defaultPlan('car', 'diesel').some(([k]) => k === key));
+  }
+  assert.equal(typicalInterval('car', 'diesel', 'turbo'), null);
+  assert.equal(new Set(ITEMS.map(([k]) => k)).size, ITEMS.length, 'no key twice');
+  assert.equal(new Set(ITEMS.map(([, name]) => name)).size, ITEMS.length, 'no name twice');
+});
+
+test('the app has the same items as the site, in the same order', async (t) => {
+  let swift;
+  try {
+    swift = await readFile(new URL('../../Sources/Model/Catalog.swift', import.meta.url), 'utf8');
+  } catch {
+    return t.skip('the sources of the app are not here');
+  }
+  const list = swift.slice(swift.indexOf('static let items'), swift.indexOf('static let commonItems'));
+  const inApp = [...list.matchAll(/\.init\(key: "([^"]+)", name: "([^"]+)"\)/g)].map(([, key, name]) => [key, name]);
+  assert.deepEqual(inApp, ITEMS);
 });
 
 test('a new vehicle gets a plan that fits it', () => {

@@ -23,18 +23,21 @@ enum Catalog {
     /// The maintenance items, ordinary and not. A plan entry and a job use these keys.
     static let items: [Entry] = [
         .init(key: "service", name: "Tagliando"), .init(key: "oil", name: "Olio motore"), .init(key: "oilFilter", name: "Filtro olio"),
-        .init(key: "airFilter", name: "Filtro aria"), .init(key: "cabinFilter", name: "Filtro abitacolo"),
-        .init(key: "fuelFilter", name: "Filtro carburante"), .init(key: "sparkPlugs", name: "Candele"), .init(key: "glowPlugs", name: "Candelette"),
-        .init(key: "timingBelt", name: "Cinghia distribuzione"), .init(key: "auxBelt", name: "Cinghia servizi"),
-        .init(key: "waterPump", name: "Pompa acqua"), .init(key: "coolant", name: "Liquido refrigerante"),
-        .init(key: "brakeFluid", name: "Liquido freni"), .init(key: "brakePads", name: "Pastiglie freni"),
-        .init(key: "brakeDiscs", name: "Dischi freni"), .init(key: "tyres", name: "Pneumatici"), .init(key: "alignment", name: "Convergenza"),
-        .init(key: "shocks", name: "Ammortizzatori"), .init(key: "gearboxOil", name: "Olio cambio"), .init(key: "clutch", name: "Frizione"),
-        .init(key: "battery", name: "Batteria"), .init(key: "aircon", name: "Climatizzatore"),
-        .init(key: "wipers", name: "Spazzole tergicristallo"), .init(key: "lights", name: "Lampadine"), .init(key: "chain", name: "Kit catena"),
-        .init(key: "cvtBelt", name: "Cinghia variatore"), .init(key: "rollers", name: "Rulli variatore"), .init(key: "forkOil", name: "Olio forcella"),
-        .init(key: "valves", name: "Gioco valvole"), .init(key: "dpf", name: "Filtro antiparticolato"), .init(key: "adblue", name: "AdBlue"),
-        .init(key: "gasFilter", name: "Filtri GPL/metano"),
+        .init(key: "airFilter", name: "Filtro aria"), .init(key: "cabinFilter", name: "Filtro abitacolo"), .init(key: "fuelFilter", name: "Filtro carburante"),
+        .init(key: "sparkPlugs", name: "Candele"), .init(key: "glowPlugs", name: "Candelette"), .init(key: "timingBelt", name: "Cinghia distribuzione"),
+        .init(key: "timingChain", name: "Catena distribuzione"), .init(key: "auxBelt", name: "Cinghia servizi"), .init(key: "waterPump", name: "Pompa acqua"),
+        .init(key: "coolant", name: "Liquido refrigerante"), .init(key: "radiator", name: "Radiatore"), .init(key: "brakeFluid", name: "Liquido freni"),
+        .init(key: "brakePads", name: "Pastiglie freni"), .init(key: "brakeDiscs", name: "Dischi freni"), .init(key: "tyres", name: "Pneumatici"),
+        .init(key: "alignment", name: "Convergenza"), .init(key: "shocks", name: "Ammortizzatori"), .init(key: "suspension", name: "Bracci e silent block"),
+        .init(key: "wheelBearings", name: "Cuscinetti ruota"), .init(key: "cvJoints", name: "Giunti e cuffie semiassi"), .init(key: "steeringFluid", name: "Olio servosterzo"),
+        .init(key: "gearboxOil", name: "Olio cambio"), .init(key: "frontDiffOil", name: "Olio differenziale anteriore"), .init(key: "transferOil", name: "Olio ripartitore"),
+        .init(key: "rearDiffOil", name: "Olio differenziale posteriore"), .init(key: "clutch", name: "Frizione"), .init(key: "flywheel", name: "Volano"),
+        .init(key: "battery", name: "Batteria"), .init(key: "alternator", name: "Alternatore"), .init(key: "starter", name: "Motorino d'avviamento"),
+        .init(key: "aircon", name: "Climatizzatore"), .init(key: "wipers", name: "Spazzole tergicristallo"), .init(key: "lights", name: "Lampadine"),
+        .init(key: "chain", name: "Kit catena"), .init(key: "cvtBelt", name: "Cinghia variatore"), .init(key: "rollers", name: "Rulli variatore"),
+        .init(key: "forkOil", name: "Olio forcella"), .init(key: "valves", name: "Gioco valvole"), .init(key: "dpf", name: "Filtro antiparticolato"),
+        .init(key: "egr", name: "Valvola EGR"), .init(key: "turbo", name: "Turbina"), .init(key: "injectors", name: "Iniettori"),
+        .init(key: "exhaust", name: "Scarico"), .init(key: "adblue", name: "AdBlue"), .init(key: "gasFilter", name: "Filtri GPL/metano"),
     ]
 
     /// The items shown first when a job is written (the others behind "Altre voci").
@@ -137,12 +140,14 @@ enum Catalog {
         return plan
     }
 
-    /// Typical intervals (km, months) of the items a plan does not start with.
+    /// Typical intervals (km, months) of the items a plan does not start with. The repairs done when
+    /// something breaks (turbo, alternator, wheel bearings…) have none.
     private static let typical: [String: (km: Int?, months: Int?)] = [
         "airFilter": (30000, 24), "cabinFilter": (15000, 12), "fuelFilter": (30000, 24), "sparkPlugs": (60000, 48),
         "glowPlugs": (100000, nil), "timingBelt": (120000, 60), "auxBelt": (90000, 60), "waterPump": (120000, 60),
         "coolant": (nil, 48), "brakeFluid": (nil, 24), "brakePads": (40000, nil), "brakeDiscs": (80000, nil),
         "tyres": (40000, 60), "alignment": (30000, 24), "shocks": (100000, nil), "gearboxOil": (60000, 48),
+        "frontDiffOil": (60000, 48), "transferOil": (60000, 48), "rearDiffOil": (60000, 48),
         "clutch": (150000, nil), "battery": (nil, 60), "aircon": (nil, 24), "wipers": (nil, 12), "chain": (20000, nil),
         "cvtBelt": (15000, 24), "rollers": (15000, nil), "forkOil": (30000, 36), "valves": (24000, nil),
         "dpf": (150000, nil), "gasFilter": (20000, 12),

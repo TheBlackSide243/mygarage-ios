@@ -294,7 +294,7 @@ struct TaskEditor: View {
                         ForEach(Catalog.items) { Text(LocalizedStringKey($0.name)).tag($0.key) }
                         Text("Altro (scrivi tu)").tag("custom")
                     }
-                    TextField(task.kind == "custom" ? "Nome (es. Cambio olio differenziale)" : "Nome (facoltativo)", text: $task.name)
+                    TextField(task.kind == "custom" ? "Nome (es. Ingrassaggio crociere)" : "Nome (facoltativo)", text: $task.name)
                 }
                 .rows()
                 Section {

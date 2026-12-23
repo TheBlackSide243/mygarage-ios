@@ -1360,7 +1360,7 @@ function taskDialog(v, original) {
         if (untouched) useTypical();
         draw();
       })),
-      task.kind === 'custom' ? field('Nome', text(task, 'name', { placeholder: 'es. Olio differenziale' })) : field('Nome (facoltativo)', text(task, 'name', { placeholder: ITEM[task.kind] })),
+      task.kind === 'custom' ? field('Nome', text(task, 'name', { placeholder: 'es. Ingrassaggio crociere' })) : field('Nome (facoltativo)', text(task, 'name', { placeholder: ITEM[task.kind] })),
       h('div', { class: 'two' }, field('Ogni quanti km', num('everyKm', '15.000')), field('Ogni quanti mesi', num('everyMonths', '12'))),
       hint,
       reset,

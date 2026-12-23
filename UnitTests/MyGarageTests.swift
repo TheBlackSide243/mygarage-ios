@@ -22,6 +22,23 @@ final class PlannerTests: XCTestCase {
         XCTAssertFalse(Day.isDay(nil))
     }
 
+    func testTheOilsOfAFourWheelDriveAreItemsWithATypicalInterval() {
+        XCTAssertEqual(Catalog.itemName("frontDiffOil"), "Olio differenziale anteriore")
+        XCTAssertEqual(Catalog.itemName("transferOil"), "Olio ripartitore")
+        XCTAssertEqual(Catalog.itemName("rearDiffOil"), "Olio differenziale posteriore")
+        for key in ["frontDiffOil", "transferOil", "rearDiffOil"] {
+            let usual = Catalog.typicalInterval(kind: "car", fuel: "diesel", item: key)
+            XCTAssertEqual(usual?.km, 60000, key)
+            XCTAssertEqual(usual?.months, 48, key)
+            // Not every car has them: they are not on the plan a new vehicle starts with.
+            XCTAssertFalse(Catalog.defaultPlan(kind: "car", fuel: "diesel").contains { $0.key == key })
+        }
+        // A repair done when something breaks has no interval.
+        XCTAssertNil(Catalog.typicalInterval(kind: "car", fuel: "diesel", item: "turbo"))
+        XCTAssertEqual(Set(Catalog.items.map(\.key)).count, Catalog.items.count)
+        XCTAssertEqual(Set(Catalog.items.map(\.name)).count, Catalog.items.count)
+    }
+
     func testANewVehicleGetsAPlanThatFitsIt() {
         func keys(_ kind: String, _ fuel: String) -> [String] { Catalog.defaultPlan(kind: kind, fuel: fuel).map(\.key) }
         XCTAssertTrue(keys("car", "diesel").contains("fuelFilter"))
