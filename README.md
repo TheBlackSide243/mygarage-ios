@@ -10,6 +10,21 @@
   <a href="#italiano"><b>Italiano</b></a> · <a href="#english"><b>English</b></a>
 </p>
 
+<p align="center">
+  <img src="docs/screens/iphone-garage.jpg" width="23%" alt="Il garage · The garage">
+  <img src="docs/screens/iphone-vehicle.jpg" width="23%" alt="Un veicolo e il suo strumento · A vehicle and its instrument">
+  <img src="docs/screens/iphone-agenda.jpg" width="23%" alt="Da fare · What is due">
+  <img src="docs/screens/iphone-spending.jpg" width="23%" alt="Spese · Spending">
+</p>
+<p align="center">
+  <img src="docs/screens/ipad-vehicle.jpg" width="46%" alt="Sull'iPad, aspetto Notte · On the iPad, the Night look">
+  <img src="docs/screens/ipad-vehicle-giorno.jpg" width="46%" alt="Sull'iPad, aspetto Giorno · On the iPad, the Day look">
+</p>
+<p align="center">
+  <img src="docs/screens/site-vehicle.jpg" width="94%" alt="Il sito sul computer · The site on the computer">
+</p>
+<p align="center"><sub>Foto dell'auto · Photo of the car: <a href="https://commons.wikimedia.org/wiki/File:2018_Fiat_Panda_Easy_1.2.jpg">Vauxford</a>, CC BY-SA 4.0, Wikimedia Commons</sub></p>
+
 <a name="italiano"></a>
 <p align="center">
   <img src="docs/readme/h-it.svg" width="100%" alt="Italiano">

@@ -1,10 +1,17 @@
 # Unit tests (the planner, the garage on disk) and the server: its own tests, then two simulated
-# phones syncing through it. On every push and by hand.
+# phones syncing through it. On every push that touches the code, and by hand.
 name: Unit tests
 
 on:
   push:
+    # Words and pictures have no tests.
+    paths-ignore: ['**.md', 'docs/**', 'LICENSE', 'testflight/**', 'scripts/**', '.github/workflows/screenshots.yml']
   workflow_dispatch:
+
+# A newer push replaces the tests of the one before.
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read

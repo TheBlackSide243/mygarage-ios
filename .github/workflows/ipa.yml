@@ -5,7 +5,14 @@ name: iOS IPA
 on:
   push:
     branches: [main]
+    # Nothing of these is in the app: no need for the Mac that builds it.
+    paths-ignore: ['**.md', 'docs/**', 'LICENSE', 'testflight/**', 'server/**', 'scripts/**', '.github/workflows/screenshots.yml']
   workflow_dispatch:
+
+# A newer push replaces the build of the one before.
+concurrency:
+  group: ipa-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
