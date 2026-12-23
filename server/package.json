@@ -1,6 +1,6 @@
 {
   "name": "mygarage-server",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "MyGarage server: sync for the iPhone app and the web site for the computer. Vehicles, services, jobs, deadlines and expenses.",
   "type": "module",
