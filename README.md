@@ -59,7 +59,7 @@ spendi: un'app per iPhone e iPad e un server da tenere sulla tua NAS, con il sit
 ### Installare l'app
 - **Feather / AltStore / Sideloadly**: l'.ipa è nelle [release](https://github.com/TheBlackSide243/mygarage-ios/releases);
   per Feather c'è anche la sorgente `https://raw.githubusercontent.com/TheBlackSide243/feather-repo/main/apps.json`.
-- **TestFlight**: con il link pubblico, quando c'è.
+- **TestFlight**: [link di invito](https://testflight.apple.com/join/V8JVpJF8). Lì l'app si chiama «MyGarage: tagliandi e scadenze».
 
 ### Il server
 Facoltativo: l'app funziona anche da sola, sull'iPhone. Il server serve per avere lo stesso garage su
@@ -105,7 +105,7 @@ The app is in Italian.
 ### Install
 - **Feather / AltStore / Sideloadly**: the .ipa is in the [releases](https://github.com/TheBlackSide243/mygarage-ios/releases),
   and in the Feather source `https://raw.githubusercontent.com/TheBlackSide243/feather-repo/main/apps.json`.
-- **TestFlight**: through the public link, when there is one.
+- **TestFlight**: [invitation link](https://testflight.apple.com/join/V8JVpJF8). There the app is called “MyGarage: tagliandi e scadenze”.
 
 ### The server
 Optional: the app also works on its own. The server keeps the garage the same on all your devices, gives
