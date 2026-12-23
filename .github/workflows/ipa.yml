@@ -6,7 +6,7 @@ on:
   push:
     branches: [main]
     # Nothing of these is in the app: no need for the Mac that builds it.
-    paths-ignore: ['**.md', 'docs/**', 'LICENSE', 'testflight/**', 'server/**', 'scripts/**', '.github/workflows/screenshots.yml']
+    paths-ignore: ['**.md', 'docs/**', 'LICENSE', 'testflight/**', 'server/**', 'scripts/**', '.github/workflows/screenshots.yml', '.github/workflows/asc-setup.yml', '.github/workflows/testflight*.yml', '.github/workflows/server-image.yml']
   workflow_dispatch:
 
 # A newer push replaces the build of the one before.

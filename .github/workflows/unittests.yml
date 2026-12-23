@@ -5,7 +5,7 @@ name: Unit tests
 on:
   push:
     # Words and pictures have no tests.
-    paths-ignore: ['**.md', 'docs/**', 'LICENSE', 'testflight/**', 'scripts/**', '.github/workflows/screenshots.yml']
+    paths-ignore: ['**.md', 'docs/**', 'LICENSE', 'testflight/**', 'scripts/**', '.github/workflows/screenshots.yml', '.github/workflows/asc-setup.yml', '.github/workflows/testflight*.yml', '.github/workflows/server-image.yml']
   workflow_dispatch:
 
 # A newer push replaces the tests of the one before.
