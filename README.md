@@ -7,6 +7,11 @@
 </p>
 
 <p align="center">
+  <a href="https://testflight.apple.com/join/V8JVpJF8"><img src="docs/readme/btn-testflight.svg" width="270" alt="TestFlight"></a>
+  <a href="https://github.com/TheBlackSide243/mygarage-ios/releases/latest"><img src="docs/readme/btn-download.svg" width="270" alt="Download .ipa"></a>
+</p>
+
+<p align="center">
   <a href="#italiano"><b>Italiano</b></a> · <a href="#english"><b>English</b></a>
 </p>
 
